@@ -33,12 +33,16 @@
   const stages = Array.from(byId('workflow-stages').children);
   const advance = byId('workflow-advance');
   const reset = byId('workflow-reset');
-  let sector = 'cleaning';
+  const languages = byId('workflow-language');
+  const query = typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('sector');
+  let sector = sectors.some((button) => button.dataset.sector === query) ? query : 'cleaning';
+  const sectorQuery = () => sector === 'cleaning' ? '' : '?sector=' + sector;
   let step = 0;
 
   function render(announce = false) {
     const [example, details] = copy.fixtures[sector];
     const [stage, action, next] = copy.steps[step];
+    if (languages) languages.href = (pt ? '/demo/' : '/pt/demo/') + sectorQuery();
     byId('workflow-title').textContent = example;
     byId('workflow-detail').textContent = [details, copy.draft, copy.booked][step];
     byId('workflow-next').textContent = next;
@@ -55,6 +59,7 @@
   sectors.forEach((button) => button.addEventListener('click', () => {
     if (button.dataset.sector === sector) return;
     sector = button.dataset.sector;
+    if (typeof history !== 'undefined') history.replaceState(null, '', (pt ? '/pt/demo/' : '/demo/') + sectorQuery());
     step = 0;
     render(true);
   }));

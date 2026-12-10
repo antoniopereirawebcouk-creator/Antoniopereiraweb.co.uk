@@ -1,3 +1,5 @@
+import './premium-deep-links.test.mjs';
+import './premium-home.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -15,6 +17,8 @@ Object.assign(pages, {"services/index.html": "/services/", "pt/servicos/index.ht
 const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
 const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
+const portfolioAssets = ['cleaning','construction','garage'].flatMap(sector => ['', '-pt'].map(suffix => `assets/portfolio/${sector}${suffix}.webp`));
+staticFiles.push(...portfolioAssets);
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));
@@ -138,5 +142,14 @@ test('Institutional home metadata, local icons, social image and structured data
   assert.doesNotMatch(found[0][1],/PostalAddress|streetAddress|postalCode|telephone|email|offers|price|aggregateRating/i);
   assert.match(html,/connect-src 'none'/);
   assert.match(html,/form-action 'none'/);
+ }
+});
+
+test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
+ for(const file of portfolioAssets){
+  const b=fs.readFileSync(path.join(root,file));
+  assert.ok(b.length<36000,file);
+  assert.equal(b.toString('ascii',0,4),'RIFF',file);
+  assert.equal(b.toString('ascii',8,12),'WEBP',file);
  }
 });

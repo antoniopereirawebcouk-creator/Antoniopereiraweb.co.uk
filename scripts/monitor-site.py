@@ -31,9 +31,10 @@ ASSETS = ("/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.c
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
+PORTFOLIO = tuple(f"/assets/portfolio/{sector}{suffix}.webp" for sector in ("cleaning", "construction", "garage") for suffix in ("", "-pt"))
 SOCIAL_CARD = "/media/apw-social-card.png"
-TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS)
-MAX = {**dict.fromkeys(PAGES, 96*1024), "/styles.css": 128*1024,
+TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
+MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
 LEGAL_EXTERNAL = {
     "mailto:info@antoniopereiraweb.co.uk",
@@ -216,9 +217,11 @@ def audit_links(route, doc, docs):
                            or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue
         url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN + route, ref))
+        allowed_query = (tag == "a" and url.path in ("/demo/", "/pt/demo/")
+                         and url.query in {"sector=cleaning", "sector=construction", "sector=garage"})
         if url.scheme != "https" or url.netloc != urllib.parse.urlsplit(ORIGIN).netloc:
             issues.add(("SECURITY", "UNAPPROVED_NAVIGATION_TARGET"))
-        elif url.path not in TARGETS or url.query:
+        elif url.path not in TARGETS or (url.query and not allowed_query):
             issues.add(("LINKS", "UNAPPROVED_INTERNAL_TARGET"))
         elif url.fragment and url.path in docs and urllib.parse.unquote(url.fragment) not in docs[url.path].ids:
             issues.add(("LINKS", "MISSING_INTERNAL_FRAGMENT"))
