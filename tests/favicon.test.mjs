@@ -9,7 +9,11 @@ import path from 'node:path';
 import { parseXml } from '../scripts/validate-site.mjs';
 
 const ROOT = process.cwd();
-const REQUIRED_HTML_FILES = ['index.html', 'privacy.html', 'terms.html'];
+const REQUIRED_THEME_COLORS = new Map([
+  ['index.html', '#10251f'],
+  ['privacy.html', '#0d1726'],
+  ['terms.html', '#0d1726'],
+]);
 const REQUIRED_ASSETS = [
   'favicon.svg',
   'favicon.ico',
@@ -29,9 +33,11 @@ const PNG_DIMENSIONS = new Map([
   ['android-chrome-192x192.png', 192],
   ['android-chrome-512x512.png', 512],
 ]);
-const PYTHON_BIN = fs.existsSync('/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3')
-  ? '/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3'
-  : 'python3';
+// Resolve Python via the normal PATH before starting the generator with an empty PATH.
+const PYTHON_BIN = childProcess.execFileSync(
+  'python3', ['-I', '-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }
+).trim();
+assert.ok(path.isAbsolute(PYTHON_BIN), 'Python must resolve to an absolute executable path');
 const GENERATOR_PATH = path.join(ROOT, 'scripts', 'generate-favicons.py');
 
 function readTextFile(relativePath) {
@@ -158,7 +164,7 @@ test('favicon assets exist and every shipped HTML page links to them', () => {
     assert.ok(fs.statSync(assetPath).isFile(), `${asset} should be a file`);
   }
 
-  for (const htmlFile of REQUIRED_HTML_FILES) {
+  for (const [htmlFile, themeColor] of REQUIRED_THEME_COLORS) {
     const html = readTextFile(htmlFile);
 
     for (const link of REQUIRED_LINKS) {
@@ -167,7 +173,7 @@ test('favicon assets exist and every shipped HTML page links to them', () => {
 
     assert.match(
       html,
-      /<meta\b(?=[^>]*name=["']theme-color["'])(?=[^>]*content=["']#0d1726["'])[^>]*>/i,
+      new RegExp(`<meta\\b(?=[^>]*name=["']theme-color["'])(?=[^>]*content=["']${escapeRegExp(themeColor)}["'])[^>]*>`, 'i'),
       `${htmlFile} should declare the site theme colour`
     );
   }
