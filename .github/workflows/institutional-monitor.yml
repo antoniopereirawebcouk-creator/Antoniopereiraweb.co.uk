@@ -44,8 +44,23 @@ jobs:
         run: python3 scripts/test-monitor-site.py
       - name: Exercise six demo flows without network or real data
         run: node --test scripts/institutional-demo-smoke.test.mjs
-      - name: Verify live website and report diagnostic classes
-        run: python3 scripts/monitor-site.py
+      - name: Verify live baseline before publishing a pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:scripts/monitor-site.py" > "$RUNNER_TEMP/apw-monitor-base.py"
+          python3 "$RUNNER_TEMP/apw-monitor-base.py"
+      - name: Verify live website after allowing GitHub Pages to deploy
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            for attempt in 1 2 3 4 5 6; do
+              if curl --max-time 8 --fail --silent https://antoniopereiraweb.co.uk/guides/google-maps-jersey-uk/ | grep -Fq 'id="guide-title"'; then break; fi
+              sleep 15
+            done
+          fi
+          python3 scripts/monitor-site.py
       - name: Reconstruct official baseline in an empty directory
         if: ${{ !cancelled() }}
         run: bash scripts/verify-institutional-recovery.sh

@@ -1,0 +1,11 @@
+.guide{max-width:49rem;padding-block:clamp(2rem,7vw,5rem)}
+.guide h1{font-size:clamp(2.15rem,5.5vw,4.15rem);letter-spacing:-.045em;line-height:1.05}
+.guide h2{font-size:clamp(1.5rem,3vw,2.3rem);letter-spacing:-.03em;margin-top:2.1rem}
+.guide h3{margin-top:1.35rem}
+.guide article p,.guide li{max-width:68ch;margin-top:1rem;color:var(--copy)}
+.guide ol{padding-inline-start:1.4rem}
+.guide .guide-byline{font-size:.9rem;color:var(--muted);margin-bottom:1.75rem}
+.guide-nav{display:flex;gap:.3rem .75rem;flex-wrap:wrap}
+.guide-nav a{display:inline-flex;align-items:center;min-height:44px}
+.guide-nav a[aria-current]{font-weight:700}
+@media(max-width:430px){.masthead .top{gap:.55rem;flex-wrap:wrap;padding-block:.5rem}.guide{width:calc(100% - 2rem)}}

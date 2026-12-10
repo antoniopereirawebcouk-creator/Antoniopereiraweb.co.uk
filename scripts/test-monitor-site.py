@@ -7,7 +7,9 @@ M = runpy.run_path(str(Path(__file__).with_name("monitor-site.py")))
 
 class MonitorTests(unittest.TestCase):
     def test_public_routes_are_fixed(self):
-        self.assertEqual(len(M["PAGES"]), 6)
+        self.assertEqual(len(M["PAGES"]), 10)
+        self.assertEqual(len(M["GUIDES"]), 4)
+        self.assertEqual(len(set(M["PAGES"])), 10)
         for route in M["PAGES"]:
             self.assertNotRegex(route, r"admin|api|oauth")
 

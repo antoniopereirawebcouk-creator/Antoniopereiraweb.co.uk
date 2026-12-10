@@ -9,9 +9,10 @@ import {parseHtml,parseXml,validateInternalReferences} from './validate-site.mjs
 let root=process.env.APW_SITE ? path.resolve(process.env.APW_SITE) : undefined;
 const doc=p=>fs.readFileSync(path.join(root,p),'utf-8');
 const pages={'index.html':'/','pt/index.html':'/pt/','demo/index.html':'/demo/','pt/demo/index.html':'/pt/demo/','privacy.html':'/privacy.html','terms.html':'/terms.html'};
+Object.assign(pages, {'guides/google-maps-jersey-uk/index.html':'/guides/google-maps-jersey-uk/','pt/guias/google-maps-jersey-reino-unido/index.html':'/pt/guias/google-maps-jersey-reino-unido/','guides/get-more-customers-from-google/index.html':'/guides/get-more-customers-from-google/','pt/guias/conseguir-clientes-atraves-do-google/index.html':'/pt/guias/conseguir-clientes-atraves-do-google/'});
 const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
-const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
+const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));

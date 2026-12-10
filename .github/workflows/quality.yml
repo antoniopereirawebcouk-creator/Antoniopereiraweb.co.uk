@@ -27,3 +27,6 @@ jobs:
 
       - name: Validate staged institutional pages, asset allowlist, privacy and SEO
         run: node --test scripts/institutional-quality.test.mjs
+
+      - name: Verify the approved bilingual editorial release
+        run: node --test scripts/editorial-release.test.mjs
