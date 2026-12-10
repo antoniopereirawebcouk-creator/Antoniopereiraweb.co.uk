@@ -16,7 +16,9 @@ PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
          "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
 ASSETS = ("/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
-          "/media/apw-architecture.webp")
+          "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
+          "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
+SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS)
 MAX = {**dict.fromkeys(PAGES, 96*1024), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
@@ -71,7 +73,7 @@ def parse(body):
 
 
 def fetch(route):
-    if route not in TARGETS:
+    if route not in (*TARGETS, SOCIAL_CARD):
         raise Fault("TARGET_NOT_ALLOWLISTED")
     req = urllib.request.Request(ORIGIN + route, headers={
         "User-Agent": "Antonio-Pereira-Public-Monitor/1.0",
@@ -85,7 +87,7 @@ def fetch(route):
             if r.status != 200:
                 raise Fault("UNEXPECTED_HTTP_STATUS")
             expected_type = {"html": "text/html", "css": "text/css", "mp4": "video/mp4",
-                             "webp": "image/webp", "svg": "image/svg+xml", "txt": "text/plain"}
+                             "webp": "image/webp", "svg": "image/svg+xml", "png": "image/png", "txt": "text/plain"}
             extension = "html" if route in PAGES else route.rsplit(".", 1)[-1]
             mime = r.headers.get_content_type()
             if ((extension in expected_type and mime != expected_type[extension])
@@ -140,12 +142,16 @@ def audit_page(route, doc):
         if tag in {"form", "input", "textarea", "iframe", "object", "embed", "base"}:
             issues.add(("SECURITY", "INTERACTIVE_DATA_OR_EMBED"))
         if tag == "meta":
-            key = (a.get("name") or a.get("http-equiv") or "").lower()
+            key = (a.get("name") or a.get("http-equiv") or a.get("property") or "").lower()
             meta.setdefault(key, []).append(a.get("content") or "")
         if tag == "link" and a.get("rel") == "canonical":
             canonical.append(a.get("href"))
         if tag == "link" and a.get("rel") == "alternate" and a.get("hreflang"):
             alt.setdefault(a["hreflang"], []).append(a.get("href"))
+    if route in {"/", "/pt/"} and "og:image" in meta:
+        # The production graph checks the home metadata after the new card is advertised.
+        if meta.get("og:image") != [ORIGIN + SOCIAL_CARD]:
+            issues.add(("SEO", "UNEXPECTED_SOCIAL_IMAGE"))
     if canonical != [ORIGIN + route] or not any(meta.get("description", [])):
         issues.add(("SEO", "CANONICAL_OR_DESCRIPTION"))
     if any("noindex" in s.lower() for s in meta.get("robots", []) + meta.get("googlebot", [])):
@@ -267,11 +273,27 @@ def main():
         except ValueError:
             issues.add((path, "SECURITY", "MALFORMED_PUBLIC_REFERENCE"))
     issues.update(audit_seo(bodies))
+    advertised = any(tag == "meta" and a.get("property") == "og:image" and a.get("content") == ORIGIN+SOCIAL_CARD
+                     for doc in docs.values() for tag, a in doc.tags)
+    if advertised:
+        try:
+            (content, duration), slow = timed(fetch, SOCIAL_CARD)
+            bodies[SOCIAL_CARD] = content
+            print("OBSERVED", SOCIAL_CARD, "bytes=" + str(len(content)), "header_ms=" + str(round(duration*1000)))
+            if not content.startswith(b"\x89PNG\r\n\x1a\n") or content[16:24] != b"\x00\x00\x04\xb0\x00\x00\x02\x76":
+                issues.add((SOCIAL_CARD, "SEO", "SOCIAL_IMAGE_DIMENSIONS"))
+            if len(content) > 512*1024:
+                issues.add((SOCIAL_CARD, "PERFORMANCE", "SIZE_BUDGET"))
+            if slow:
+                issues.add((SOCIAL_CARD, "PERFORMANCE", "SLOW_TWICE"))
+        except Fault as error:
+            issues.add((SOCIAL_CARD, fault_category(str(error)), str(error)))
+    checked = len(TARGETS) + int(advertised)
     for item in sorted(issues):
         path, kind, code = item
         print("ADVISORY" if advisory(item) else "ACTION_REQUIRED", kind, path, code)
     status = exit_status(issues)
-    print("RESULT", "FAIL" if status else "PASS", f"public_routes={len(bodies)}/{len(TARGETS)} findings={len(issues)}")
+    print("RESULT", "FAIL" if status else "PASS", f"public_routes={len(bodies)}/{checked} findings={len(issues)}")
     return status
 
 

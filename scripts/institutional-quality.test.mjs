@@ -11,7 +11,7 @@ const doc=p=>fs.readFileSync(path.join(root,p),'utf-8');
 const pages={'index.html':'/','pt/index.html':'/pt/','demo/index.html':'/demo/','pt/demo/index.html':'/pt/demo/','privacy.html':'/privacy.html','terms.html':'/terms.html'};
 const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
-const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','demo/demo.js','demo/demo.css'];
+const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));
@@ -97,4 +97,43 @@ test('Approved bilingual UI and video: free consultation leads only to informati
  assert.match(doc('demo/index.html'),/fictional data/i);
  assert.match(doc('pt/demo/index.html'),/dados fictícios/i);
  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'media/apw-intro.mp4'))).digest('hex'),'e302af45b442545225d45a702145ca048637d39e066bcdae73d755ae79e5add4');
+});
+
+test('Institutional home metadata, local icons, social image and structured data are coherent',()=>{
+ const manifest=JSON.parse(doc('site.webmanifest'));
+ assert.equal(manifest.name,'Antonio Pereira');
+ assert.equal(manifest.theme_color,'#102641');
+ assert.equal(manifest.start_url,'/');
+ for(const [file, size] of [['apple-touch-icon.png',180], ['android-chrome-192x192.png',192],['android-chrome-512x512.png',512],['media/apw-social-card.png',1200]]) {
+  const b=fs.readFileSync(path.join(root,file));
+  assert.equal(b.readUInt32BE(0),0x89504e47,file);
+  assert.equal(b.readUInt32BE(16),size,file);
+  assert.equal(b.readUInt32BE(20),size===1200?630:size,file);
+ }
+ const ico=fs.readFileSync(path.join(root,'favicon.ico'));
+ assert.deepEqual([...ico.subarray(0,4)],[0,0,1,0]);
+ assert.ok(ico.readUInt16LE(4)>=2,'favicon ICO contains sizes for older browsers and Google');
+ assert.deepEqual(manifest.icons.map(i=>[i.src.replace(/^\//,''),i.sizes]),[['android-chrome-192x192.png','192x192'],['android-chrome-512x512.png','512x512']]);
+ for(const f of ['index.html','pt/index.html']) {
+  const html=doc(f);
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+  const desc=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+  assert.ok(title && desc);
+  assert.ok(html.includes('property="og:title" content="'+title+'"'));
+  assert.ok(html.includes('property="og:description" content="'+desc+'"'));
+  assert.doesNotMatch(title+desc,/Google Business Profile Optimisation|[£€$]\s*[0-9]/);
+  for(const file of ['/favicon.ico','/favicon.svg','/apple-touch-icon.png','/site.webmanifest','/android-chrome-192x192.png']) assert.ok(html.includes('href="'+file),file);
+  assert.match(html,/property="og:site_name" content="Antonio Pereira"/);
+  assert.ok(html.includes('property="og:image" content="'+site+'/media/apw-social-card.png"'));
+  assert.match(html,/name="twitter:card" content="summary_large_image"/);
+  const found=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+  assert.equal(found.length,1);
+  const json=JSON.parse(found[0][1]);
+  assert.equal(json['@context'],'https://schema.org');
+  assert.match(found[0][1],/"@type"\s*:\s*"WebSite"/);
+  assert.match(found[0][1],/"@type"\s*:\s*"Person"/);
+  assert.doesNotMatch(found[0][1],/PostalAddress|streetAddress|postalCode|telephone|email|offers|price|aggregateRating/i);
+  assert.match(html,/connect-src 'none'/);
+  assert.match(html,/form-action 'none'/);
+ }
 });
