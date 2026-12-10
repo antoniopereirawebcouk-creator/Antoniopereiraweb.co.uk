@@ -11,10 +11,19 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
 ORIGIN = "https://antoniopereiraweb.co.uk"
-PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html")
+GUIDE_PAIRS = (("/guides/google-maps-jersey-uk/", "/pt/guias/google-maps-jersey-reino-unido/"),
+               ("/guides/get-more-customers-from-google/", "/pt/guias/conseguir-clientes-atraves-do-google/"))
+GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
+PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", *GUIDES)
 PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
          "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
-ASSETS = ("/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+PAIRS.update({route: pair for pair in GUIDE_PAIRS for route in pair})
+GUIDE_SOURCES = {
+    f"https://support.google.com/business/answer/{number}?hl={lang}"
+    for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
+} | {"https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
+     "https://support.google.com/webmasters/answer/7576553"}
+ASSETS = ("/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
@@ -197,7 +206,8 @@ def audit_page(route, doc):
 def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
-        if tag == "a" and route == "/privacy.html" and ref in LEGAL_EXTERNAL:
+        if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
+                           or (route in GUIDES and ref in GUIDE_SOURCES)):
             continue
         url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN + route, ref))
         if url.scheme != "https" or url.netloc != urllib.parse.urlsplit(ORIGIN).netloc:
