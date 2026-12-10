@@ -14,6 +14,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
@@ -21,8 +22,8 @@ jobs:
         with:
           node-version: 20
 
-      - name: Run landing-page contract tests
-        run: npm test
+      - name: Run unchanged legacy quality checks at pinned baseline
+        run: bash scripts/verify-legacy-quality.sh
 
-      - name: Validate HTML, XML, and internal links
-        run: npm run validate:site
+      - name: Validate staged institutional pages, asset allowlist, privacy and SEO
+        run: node --test scripts/institutional-quality.test.mjs

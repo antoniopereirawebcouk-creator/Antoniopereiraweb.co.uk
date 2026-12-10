@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Explore a fictional workflow for enquiries, draft quotes and jobs. Nothing is sent or booked.">
+  <link rel="canonical" href="https://antoniopereiraweb.co.uk/demo/">
+  <link rel="alternate" hreflang="en" href="https://antoniopereiraweb.co.uk/demo/">
+  <link rel="alternate" hreflang="pt" href="https://antoniopereiraweb.co.uk/pt/demo/">
+  <link rel="alternate" hreflang="x-default" href="https://antoniopereiraweb.co.uk/demo/">
+  <title>Business systems demo | Antonio Pereira</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/demo/demo.css">
+  <script defer src="/demo/demo.js"></script>
+</head>
+<body class="workflow-body">
+  <header class="workflow-header">
+    <a class="brand" href="/"><img class="brand-mark" width="37" height="37" src="/apw-mark.svg" alt="">Antonio Pereira</a>
+    <a href="/pt/demo/" hreflang="pt-PT" lang="pt">Português</a>
+  </header>
+  <main class="workflow-main">
+    <a href="/">← Back to services</a>
+    <div class="workflow-hero">
+      <p class="workflow-kicker">Demonstration only · fictional data</p>
+      <h1>An enquiry, all the way to the diary.</h1>
+      <p>See how a small team could manage a request, prepare a draft quote and put a job in the diary.</p>
+    </div>
+    <div class="workflow-demo" id="workflow" hidden>
+      <section class="workflow-card" aria-labelledby="example-heading">
+        <h2 id="example-heading">Choose an example</h2>
+        <div class="workflow-actions">
+          <button type="button" data-sector="cleaning" aria-pressed="true">Cleaning</button>
+          <button type="button" data-sector="construction" aria-pressed="false">Construction</button>
+          <button type="button" data-sector="garage" aria-pressed="false">Garage</button>
+        </div>
+        <ol class="workflow-stages" id="workflow-stages">
+          <li aria-current="step">Example enquiry</li>
+          <li>Draft quote</li>
+          <li>Scheduled demo job</li>
+        </ol>
+        <h3 id="workflow-title"></h3>
+        <p id="workflow-detail"></p>
+        <div class="workflow-actions">
+          <button class="workflow-primary" id="workflow-advance" type="button"></button>
+          <button id="workflow-reset" type="button">Start again</button>
+        </div>
+      </section>
+      <section class="workflow-aside" aria-labelledby="workflow-next-title">
+        <p class="workflow-kicker">Business systems</p>
+        <h2 id="workflow-next-title">Next step</h2>
+        <p id="workflow-next"></p>
+      </section>
+    </div>
+    <p id="workflow-announcement" class="workflow-sr" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p>Without JavaScript, the demo screens are unavailable. The workflow is: receive the enquiry, prepare a draft quote for review, then record a fictional job in the diary.</p></noscript>
+    <footer class="workflow-foot">Nothing is sent, booked or saved. This demo is separate from the private management systems.</footer>
+  </main>
+</body>
+</html>
