@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Read-only HTTPS contract monitor for the APW institutional public release."""
+import concurrent.futures
+import re
+import ssl
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+
+ORIGIN = "https://antoniopereiraweb.co.uk"
+PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html")
+PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
+         "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
+ASSETS = ("/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+          "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
+          "/media/apw-architecture.webp")
+TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS)
+MAX = {**dict.fromkeys(PAGES, 96*1024), "/styles.css": 128*1024,
+       "/media/apw-intro.mp4": 2*1024*1024}
+LEGAL_EXTERNAL = {
+    "mailto:info@antoniopereiraweb.co.uk",
+    "https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages",
+    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+    "https://jerseyoic.org/guidance/data-protection/individual-rights/individual-rights-what-they-are-how-to-exercise-them-and-how-to-manage-them",
+    "https://portal.jerseyoic.org/make-a-complaint/",
+}
+PRICE = re.compile(r"(?:[£$€]\s*\d|\b(?:GBP|EUR|USD)\s*\d|\d[\d.,]*\s*(?:GBP|EUR|USD)\b)", re.I)
+POSTCODE = re.compile(r"\bJE[1-5]\s*\d[A-Z]{2}\b", re.I)
+SLOW = 4.5
+TIMEOUT = 18
+BODY_LIMIT = 3 * 1024 * 1024
+
+
+class Fault(Exception):
+    pass
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class Document(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags = []
+        self.text = []
+        self.ids = set()
+        self.refs = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.tags.append((tag, a))
+        if a.get("id"):
+            self.ids.add(a["id"])
+        for attr in ("href", "src", "poster"):
+            if a.get(attr):
+                self.refs.append((tag, attr, a[attr]))
+
+    def handle_data(self, data):
+        self.text.append(data)
+
+
+def parse(body):
+    d = Document()
+    d.feed(body.decode("utf-8"))
+    return d
+
+
+def fetch(route):
+    if route not in TARGETS:
+        raise Fault("TARGET_NOT_ALLOWLISTED")
+    req = urllib.request.Request(ORIGIN + route, headers={
+        "User-Agent": "Antonio-Pereira-Public-Monitor/1.0",
+        "Accept-Encoding": "identity", "Cache-Control": "no-cache",
+    })
+    try:
+        start = time.monotonic()
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=TIMEOUT) as r:
+            # Response-header latency, not Core Web Vitals or lab page-load time.
+            timing = time.monotonic() - start
+            if r.status != 200:
+                raise Fault("UNEXPECTED_HTTP_STATUS")
+            expected_type = {"html": "text/html", "css": "text/css", "mp4": "video/mp4",
+                             "webp": "image/webp", "svg": "image/svg+xml", "txt": "text/plain"}
+            extension = "html" if route in PAGES else route.rsplit(".", 1)[-1]
+            mime = r.headers.get_content_type()
+            if ((extension in expected_type and mime != expected_type[extension])
+                or (extension == "js" and mime not in {"text/javascript","application/javascript"})
+                or (extension == "xml" and mime not in {"text/xml","application/xml"})):
+                raise Fault("UNEXPECTED_CONTENT_TYPE")
+            if route in PAGES and "noindex" in r.headers.get("X-Robots-Tag", "").lower():
+                raise Fault("SEO_NOINDEX_HEADER")
+            body = r.read(BODY_LIMIT+1)
+            if len(body) > BODY_LIMIT:
+                raise Fault("PERFORMANCE_RESPONSE_OVER_LIMIT")
+            if not body:
+                raise Fault("EMPTY_RESPONSE")
+            return body, timing
+    except urllib.error.HTTPError as e:
+        if 300 <= e.code < 400:
+            raise Fault("UNEXPECTED_REDIRECT") from None
+        raise Fault("HTTP_" + str(e.code)) from None
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, ssl.SSLError):
+            raise Fault("TLS_VALIDATION") from None
+        raise Fault("TIMEOUT" if isinstance(e.reason, TimeoutError) else "NETWORK_ERROR") from None
+    except TimeoutError:
+        raise Fault("TIMEOUT") from None
+    except OSError:
+        raise Fault("NETWORK_ERROR") from None
+
+
+def retry(get, route, sleep=time.sleep):
+    try:
+        return get(route)
+    except Fault:
+        sleep(2)
+        return get(route)
+
+
+def timed(get, route, sleep=time.sleep):
+    first = retry(get, route, sleep)
+    slow = False
+    if first[1] > SLOW:
+        sleep(2)
+        slow = retry(get, route, sleep)[1] > SLOW
+    return first, slow
+
+
+def audit_page(route, doc):
+    issues = set()
+    txt = " ".join(" ".join(doc.text).split())
+    meta = {}
+    canonical, alt = [], {}
+    for tag, a in doc.tags:
+        if tag in {"form", "input", "textarea", "iframe", "object", "embed", "base"}:
+            issues.add(("SECURITY", "INTERACTIVE_DATA_OR_EMBED"))
+        if tag == "meta":
+            key = (a.get("name") or a.get("http-equiv") or "").lower()
+            meta.setdefault(key, []).append(a.get("content") or "")
+        if tag == "link" and a.get("rel") == "canonical":
+            canonical.append(a.get("href"))
+        if tag == "link" and a.get("rel") == "alternate" and a.get("hreflang"):
+            alt.setdefault(a["hreflang"], []).append(a.get("href"))
+    if canonical != [ORIGIN + route] or not any(meta.get("description", [])):
+        issues.add(("SEO", "CANONICAL_OR_DESCRIPTION"))
+    if any("noindex" in s.lower() for s in meta.get("robots", []) + meta.get("googlebot", [])):
+        issues.add(("SEO", "NOINDEX"))
+    if PRICE.search(txt) or any(tag == "a" and ref in {"#pricing", "/#pricing", "/pt/#pricing"}
+                                for tag, _, ref in doc.refs):
+        issues.add(("SECURITY", "PRICE_OR_LEGACY_NAV"))
+    if POSTCODE.search(txt):
+        issues.add(("LEGAL", "POSTCODE_REVIEW"))
+    if route in PAIRS:
+        en, pt = PAIRS[route]
+        if alt != {"en": [ORIGIN+en], "pt": [ORIGIN+pt], "x-default": [ORIGIN+en]}:
+            issues.add(("SEO", "BILINGUAL_ALTERNATES"))
+        policies = meta.get("content-security-policy", [])
+        required = {"default-src 'self'", "script-src 'self'", "connect-src 'none'",
+                    "object-src 'none'", "base-uri 'none'", "form-action 'none'"}
+        directives = {" ".join(s.split()) for p in policies for s in p.split(";")}
+        if len(policies) != 1 or not required <= directives or len({s.split()[0] for s in directives if s}) != len(directives - {""}):
+            issues.add(("SECURITY", "CSP_REGRESSION"))
+        if any(tag == "meta" and "refresh" == (a.get("http-equiv") or "").lower()
+               for tag, a in doc.tags):
+            issues.add(("SECURITY", "META_REDIRECT"))
+    if route in {"/", "/pt/"}:
+        demo = "/demo/" if route == "/" else "/pt/demo/"
+        anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
+        if not {demo, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids:
+            issues.add(("FUNCTION", "INSTITUTIONAL_NAV_MISSING"))
+        if route == "/" and "Book a Free Consultation" not in txt:
+            issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
+    if "/demo/" in route:
+        if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
+            issues.add(("FUNCTION", "DEMO_SCRIPT_MISSING"))
+        if not re.search(r"\b(?:fictional|fictício|fictícios)\b", txt, flags=re.I):
+            issues.add(("FUNCTION", "DEMO_DISCLAIMER_MISSING"))
+    if route in {"/privacy.html", "/terms.html"}:
+        if ("Antonio Pereira" not in txt or not {"english", "portugues"} <= doc.ids
+            or (route == "/privacy.html" and ("104300" not in txt or "JOIC" not in txt))):
+            issues.add(("LEGAL", "PRIVACY_IDENTITY_OR_BILINGUAL_MISSING" if route == "/privacy.html"
+                        else "TERMS_IDENTITY_OR_BILINGUAL_MISSING"))
+    return issues
+
+
+def audit_links(route, doc, docs):
+    issues = set()
+    for tag, attr, ref in doc.refs:
+        if tag == "a" and route == "/privacy.html" and ref in LEGAL_EXTERNAL:
+            continue
+        url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN + route, ref))
+        if url.scheme != "https" or url.netloc != urllib.parse.urlsplit(ORIGIN).netloc:
+            issues.add(("SECURITY", "UNAPPROVED_NAVIGATION_TARGET"))
+        elif url.path not in TARGETS or url.query:
+            issues.add(("LINKS", "UNAPPROVED_INTERNAL_TARGET"))
+        elif url.fragment and url.path in docs and urllib.parse.unquote(url.fragment) not in docs[url.path].ids:
+            issues.add(("LINKS", "MISSING_INTERNAL_FRAGMENT"))
+    return issues
+
+
+def audit_seo(bodies):
+    expected = {ORIGIN + p for p in PAGES}
+    issues = set()
+    if "/robots.txt" in bodies:
+        txt = bodies["/robots.txt"].decode("utf-8", errors="replace")
+        if (f"Sitemap: {ORIGIN}/sitemap.xml" not in txt.splitlines()
+            or any(re.match(r"\s*disallow\s*:\s*/", line, re.I) for line in txt.splitlines())):
+            issues.add(("/robots.txt", "SEO", "ROBOTS_POLICY"))
+    if "/sitemap.xml" in bodies:
+        try:
+            nodes = ET.fromstring(bodies["/sitemap.xml"]).findall("./{*}url/{*}loc")
+            got = [n.text for n in nodes]
+            if set(got) != expected or len(got) != len(expected):
+                raise ValueError
+        except (ET.ParseError, ValueError):
+            issues.add(("/sitemap.xml", "SEO", "SITEMAP_CONTRACT"))
+    return issues
+
+
+def fault_category(code):
+    if code.startswith("SEO_"):
+        return "SEO"
+    if code.startswith("PERFORMANCE_"):
+        return "PERFORMANCE"
+    if code in {"UNEXPECTED_REDIRECT", "TLS_VALIDATION"}:
+        return "SECURITY"
+    return "AVAILABILITY"
+
+
+def advisory(issue):
+    return issue[1:] == ("PERFORMANCE", "SLOW_TWICE")
+
+
+def exit_status(issues):
+    return int(any(not advisory(issue) for issue in issues))
+
+
+def main():
+    bodies, docs, issues = {}, {}, set()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {pool.submit(timed, fetch, p): p for p in TARGETS}
+        for future in concurrent.futures.as_completed(futures):
+            path = futures[future]
+            try:
+                (content, duration), slow = future.result()
+                print("OBSERVED", path, "bytes=" + str(len(content)), "header_ms=" + str(round(duration*1000)))
+                bodies[path] = content
+                if slow:
+                    issues.add((path, "PERFORMANCE", "SLOW_TWICE"))
+                if len(content) > MAX.get(path, 256*1024):
+                    issues.add((path, "PERFORMANCE", "SIZE_BUDGET"))
+                if path in PAGES:
+                    docs[path] = parse(content)
+            except Fault as e:
+                code = str(e)
+                issues.add((path, fault_category(code), code))
+            except (ValueError, OSError):
+                issues.add((path, "DIAGNOSTIC", "RESPONSE_COULD_NOT_BE_PARSED"))
+    for path, doc in docs.items():
+        try:
+            issues.update((path, kind, code) for kind, code in audit_page(path, doc) | audit_links(path, doc, docs))
+        except ValueError:
+            issues.add((path, "SECURITY", "MALFORMED_PUBLIC_REFERENCE"))
+    issues.update(audit_seo(bodies))
+    for item in sorted(issues):
+        path, kind, code = item
+        print("ADVISORY" if advisory(item) else "ACTION_REQUIRED", kind, path, code)
+    status = exit_status(issues)
+    print("RESULT", "FAIL" if status else "PASS", f"public_routes={len(bodies)}/{len(TARGETS)} findings={len(issues)}")
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

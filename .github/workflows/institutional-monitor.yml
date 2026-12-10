@@ -1,0 +1,51 @@
+name: Institutional site maintenance
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/institutional-monitor.yml'
+      - 'scripts/monitor-site.py'
+      - 'scripts/test-monitor-site.py'
+      - 'scripts/institutional-demo-smoke.test.mjs'
+      - 'scripts/verify-institutional-recovery.sh'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/institutional-monitor.yml'
+      - 'scripts/monitor-site.py'
+      - 'scripts/test-monitor-site.py'
+      - 'scripts/institutional-demo-smoke.test.mjs'
+      - 'scripts/verify-institutional-recovery.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: institutional-maintenance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out website history without saved credentials
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify public content, legal and SEO contracts
+        run: node --test scripts/institutional-quality.test.mjs
+      - name: Run deterministic monitor tests
+        run: python3 scripts/test-monitor-site.py
+      - name: Exercise six demo flows without network or real data
+        run: node --test scripts/institutional-demo-smoke.test.mjs
+      - name: Verify live website and report diagnostic classes
+        run: python3 scripts/monitor-site.py
+      - name: Reconstruct official baseline in an empty directory
+        if: ${{ !cancelled() }}
+        run: bash scripts/verify-institutional-recovery.sh
