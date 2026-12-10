@@ -9,3 +9,19 @@
 .guide-nav a{display:inline-flex;align-items:center;min-height:44px}
 .guide-nav a[aria-current]{font-weight:700}
 @media(max-width:430px){.masthead .top{gap:.55rem;flex-wrap:wrap;padding-block:.5rem}.guide{width:calc(100% - 2rem)}}
+
+/* Bilingual editorial hub, and information-only next steps. */
+.guide-hub{padding-block:clamp(2.1rem,7vw,5rem)}
+.guide-hub h1{font-size:clamp(2.25rem,5.5vw,4.3rem);line-height:1.06}
+.hub-lead{margin-top:1rem;font-size:clamp(1.05rem,2vw,1.23rem);max-width:62ch;color:var(--copy)}
+.hub-grid,.hub-related{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-block:1.75rem}
+.hub-card,.hub-related section{background:var(--soft);border:1px solid var(--line);border-radius:.6rem;padding:clamp(1rem,3vw,1.8rem);scroll-margin-top:1rem}
+.hub-card h2,.hub-discovery h2,.guide .guide-next h2{font-size:clamp(1.45rem,2.5vw,2rem);letter-spacing:-.035em;line-height:1.13;margin-top:0}
+.hub-card p:not(.kicker),.hub-discovery p,.hub-related p{margin-top:.7rem;color:var(--copy)}
+.hub-service{display:inline-block;margin-top:.9rem}
+.hub-discovery{display:flex;align-items:center;justify-content:space-between;gap:1.1rem;flex-wrap:wrap}
+.hub-discovery .kicker{margin:0 0 .55rem;color:var(--accent)}
+.guide-breadcrumb{margin-bottom:.8rem}
+@media(max-width:620px){.hub-grid,.hub-related{grid-template-columns:1fr}}
+.footer-inner>a:not(.brand){color:#edf4fb}
+@media(max-width:430px){.guide-hub h1{font-size:2rem;letter-spacing:-.04em}}
