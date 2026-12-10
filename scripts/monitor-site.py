@@ -15,10 +15,12 @@ GUIDE_PAIRS = (("/guides/", "/pt/guias/"),
                ("/guides/google-maps-jersey-uk/", "/pt/guias/google-maps-jersey-reino-unido/"),
                ("/guides/get-more-customers-from-google/", "/pt/guias/conseguir-clientes-atraves-do-google/"))
 GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
-PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", *GUIDES)
+SERVICE_PAIRS = (('/services/', '/pt/servicos/'), ('/services/web-design-jersey/', '/pt/servicos/criacao-websites-jersey/'), ('/services/seo-services-jersey/', '/pt/servicos/servicos-seo-jersey/'), ('/services/ai-consultant-jersey/', '/pt/servicos/consultoria-ia-jersey/'), ('/services/business-automation-jersey/', '/pt/servicos/automacao-empresarial-jersey/'), ('/services/google-maps-optimisation-jersey/', '/pt/servicos/otimizacao-google-maps-jersey/'), ('/services/crm-systems-jersey/', '/pt/servicos/sistemas-crm-jersey/'))
+SERVICES = tuple(route for pair in SERVICE_PAIRS for route in pair)
+PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", *GUIDES, *SERVICES)
 PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
          "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
-PAIRS.update({route: pair for pair in GUIDE_PAIRS for route in pair})
+PAIRS.update({route: pair for pair in (*GUIDE_PAIRS, *SERVICE_PAIRS) for route in pair})
 GUIDE_SOURCES = {
     f"https://support.google.com/business/answer/{number}?hl={lang}"
     for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
@@ -208,7 +210,8 @@ def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
         if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
-                           or (route in GUIDES and ref in GUIDE_SOURCES)):
+                           or (route in GUIDES and ref in GUIDE_SOURCES)
+                           or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue
         url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN + route, ref))
         if url.scheme != "https" or url.netloc != urllib.parse.urlsplit(ORIGIN).netloc:
