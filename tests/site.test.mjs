@@ -2,21 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const ROOT = process.cwd();
 const SITE_URL = 'https://antoniopereiraweb.co.uk/';
 const SITE_DOMAIN = 'antoniopereiraweb.co.uk';
 const SITE_EMAIL = 'info@antoniopereiraweb.co.uk';
-const HERO_H1 = 'Get Found on Google Maps. Turn Local Searches Into Customers.';
+const HERO_H1 = 'Help local customers find and choose your business.';
 const DESCRIPTION_PHRASES = [
   'Google Business Profile',
   'UK',
   'Jersey',
-  'service businesses',
+  'small businesses',
 ];
 const PRICE_LINES = [
-  '£299 one-time setup',
-  '£149/month ongoing support',
+  '£299 one-time',
+  '£149 / month',
   '£249 one-time setup',
   '£99/month for the first 3 months',
 ];
@@ -27,21 +28,21 @@ const PROHIBITED_PRICE_LINES = [
 const FOUNDING_OFFER_COPY = 'Founding Client Offer';
 const FOUNDING_OFFER_LIMIT_COPY = 'first 5 clients';
 const FOUNDING_OFFER_TRANSITION_COPY =
-  'After the first 3 months, ongoing support continues at the standard £149/month only if you want to keep the service running.';
+  'After that, support is £149/month if you choose to continue.';
 const REQUIRED_SECTION_IDS = [
   'services',
-  'industries',
   'process',
   'pricing',
-  'results',
+  'about',
   'faq',
   'contact',
 ];
 const WHATSAPP_TEXT =
-  'free Google Business Profile visibility audit';
+  "Hello Antonio, I'd like a free visibility audit.\n\nBusiness name: \nTown or service area: \nGoogle profile or website: ";
 const WHATSAPP_URL_PREFIX = 'https://wa.me/447700704591?text=';
 const STYLESHEET_PATH = 'assets/css/styles.css';
-const SCRIPT_PATH = 'assets/js/main.js';
+const LANDING_STYLESHEET_PATH = 'assets/css/landing.css';
+const SCRIPT_PATH = 'assets/js/landing.js';
 const QUALITY_WORKFLOW_PATH = '.github/workflows/quality.yml';
 const TARGET_PHONE_VARIANTS = ['07700704591', '447700704591', '+447700704591'];
 const PROHIBITED_PROOF_PATTERNS = [
@@ -174,14 +175,14 @@ function assertStaticSemanticContract(html) {
   );
 }
 
-function assertSharedStylesheetLink(html, file) {
+function assertStylesheetLink(html, file, stylesheet) {
   assert.match(
     html,
     new RegExp(
-      `<link\\b(?=[^>]*rel=["']stylesheet["'])(?=[^>]*href=["']${escapeRegExp(STYLESHEET_PATH)}["'])[^>]*>`,
+      `<link\\b(?=[^>]*rel=["']stylesheet["'])(?=[^>]*href=["']${escapeRegExp(stylesheet)}["'])[^>]*>`,
       'i'
     ),
-    `${file} should link the shared stylesheet`
+    `${file} should link its local stylesheet`
   );
 }
 
@@ -263,10 +264,9 @@ test('static semantic guard rejects framework shells and JavaScript-dependent in
     <header>
       <nav aria-label="Primary">
         <a href="#services">Services</a>
-        <a href="#industries">Industries</a>
+        <a href="#about">About</a>
         <a href="#process">Process</a>
         <a href="#pricing">Pricing</a>
-        <a href="#results">Results</a>
         <a href="#faq">FAQ</a>
         <a href="#contact">Contact</a>
       </nav>
@@ -372,7 +372,7 @@ test('index.html defines the landing-page content contract', () => {
   const ogExpectations = [
     /<meta\b(?=[^>]*property=["']og:title["'])(?=[^>]*content=["'][^"']+["'])[^>]*>/i,
     /<meta\b(?=[^>]*property=["']og:type["'])(?=[^>]*content=["']website["'])[^>]*>/i,
-    /<meta\b(?=[^>]*property=["']og:site_name["'])(?=[^>]*content=["']Antonio Pereira Web["'])[^>]*>/i,
+    /<meta\b(?=[^>]*property=["']og:site_name["'])(?=[^>]*content=["']Antonio Pereira["'])[^>]*>/i,
     /<meta\b(?=[^>]*property=["']og:url["'])(?=[^>]*content=["']https:\/\/antoniopereiraweb\.co\.uk\/["'])[^>]*>/i,
   ];
 
@@ -382,15 +382,13 @@ test('index.html defines the landing-page content contract', () => {
 
   const ogDescriptionContent = getMetaContent(html, 'property', 'og:description');
   assert.ok(ogDescriptionContent, 'index.html should include an Open Graph description');
-  assert.equal(
-    ogDescriptionContent,
-    descriptionContent,
-    'the Open Graph description should match the meta description'
-  );
+  for (const phrase of ['Google Business Profile', 'Jersey', 'UK']) {
+    assert.match(ogDescriptionContent, new RegExp(escapeRegExp(phrase), 'i'));
+  }
 
   assert.equal(getMetaContent(html, 'name', 'twitter:card'), 'summary');
   assert.equal(getMetaContent(html, 'name', 'twitter:title'), getMetaContent(html, 'property', 'og:title'));
-  assert.equal(getMetaContent(html, 'name', 'twitter:description'), descriptionContent);
+  assert.equal(getMetaContent(html, 'name', 'twitter:description'), ogDescriptionContent);
 
   assert.match(
     html,
@@ -406,6 +404,13 @@ test('index.html defines the landing-page content contract', () => {
     );
   }
 
+  assert.match(html, /class=["'][^"']*\bindustries\b[^"']*["'][^>]*aria-label=["']Business types served["']/i);
+  const example = html.match(/<section\b[^>]*id=["']audit-example["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(example, 'the site should keep the audit example');
+  assert.match(getVisibleText(example[1]), /illustrative example.*rather than a client case study or measured result/i);
+  for (const [, data] of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    assert.doesNotMatch(JSON.stringify(JSON.parse(data)), /"(?:streetAddress|postalCode)"\s*:/i);
+  }
   assertNoFabricatedProofClaims(html);
   assertStaticSemanticContract(html);
 });
@@ -413,17 +418,9 @@ test('index.html defines the landing-page content contract', () => {
 test('index.html gives the hero audit group and trust section accurate accessible names', () => {
   const html = readRequiredFile('index.html');
 
-  assert.match(
-    html,
-    /<div\b(?=[^>]*class=["'][^"']*\bhero__visual\b[^"']*["'])(?=[^>]*role=["']group["'])(?=[^>]*aria-labelledby=["']audit-reviews-title["'])[^>]*>/i,
-    'the hero audit content should be a named group tied to its visible label'
-  );
-  assert.match(html, /<p\b[^>]*id=["']audit-reviews-title["'][^>]*>What your audit reviews<\/p>/i);
+  assert.match(html, /<aside\b(?=[^>]*class=["'][^"']*\baudit-preview\b[^"']*["'])(?=[^>]*aria-labelledby=["']preview-heading["'])[^>]*>[\s\S]*?<h2\b[^>]*id=["']preview-heading["'][^>]*>[^<]+<br\s*\/?>(?:[^<]+)<\/h2>[\s\S]*?<\/aside>/i);
   assert.doesNotMatch(html, /aria-label=["']Local visibility summary["']/i);
-  assert.match(
-    html,
-    /<section\b(?=[^>]*class=["'][^"']*\btrust-strip\b[^"']*["'])(?=[^>]*aria-label=["']Service areas and business types["'])[^>]*>/i
-  );
+  assert.match(html, /<div\b(?=[^>]*class=["'][^"']*\btrust-strip\b[^"']*["'])(?=[^>]*role=["']group["'])(?=[^>]*aria-label=["']Service areas and support["'])[^>]*>/i);
 });
 
 test('index.html defines the secure contact contract without visible phone text', () => {
@@ -435,33 +432,26 @@ test('index.html defines the secure contact contract without visible phone text'
     'index.html should include the email contact link'
   );
 
-  const whatsappAnchorPattern = new RegExp(
-    `<a\\b(?=[^>]*href=["']${escapeRegExp(WHATSAPP_URL_PREFIX)}[^"']+["'])(?=[^>]*target=["']_blank["'])(?=[^>]*rel=["'][^"']*noopener)(?=[^>]*rel=["'][^"']*noreferrer)[^>]*>`,
-    'gi'
-  );
-  const whatsappAnchors = html.match(whatsappAnchorPattern) ?? [];
+  const whatsappAnchors = (html.match(/<a\b[^>]*>/gi) ?? [])
+    .filter(anchor => /\bhref=["'][^"']*(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)/i.test(anchor));
 
-  assert.ok(
-    whatsappAnchors.length >= 1,
-    'index.html should include at least one secure WhatsApp audit CTA with the approved pre-filled text'
-  );
+  assert.ok(whatsappAnchors.length >= 1, 'include a secure WhatsApp audit CTA');
 
   for (const anchor of whatsappAnchors) {
-    const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
-    assert.ok(hrefMatch, 'each WhatsApp CTA should include an href');
+    const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const rel = anchor.match(/\brel=["']([^"']+)["']/i)?.[1].split(/\s+/) ?? [];
+    assert.match(anchor, /\btarget=["']_blank["']/i);
+    assert.ok(rel.includes('noopener') && rel.includes('noreferrer'));
+    assert.doesNotMatch(anchor, /\baria-label=["'][^"']*(?:07700|447700)/i);
 
-    const linkUrl = new URL(hrefMatch[1]);
-    const whatsappMessage = decodeURIComponent(linkUrl.searchParams.get('text') ?? '');
-
-    assert.equal(linkUrl.origin, 'https://wa.me', 'WhatsApp CTAs should use the secure wa.me origin');
-    assert.equal(linkUrl.pathname, '/447700704591', 'WhatsApp CTAs should target the approved number');
-    assert.match(
-      whatsappMessage,
-      new RegExp(escapeRegExp(WHATSAPP_TEXT), 'i'),
-      'the WhatsApp CTA should pre-fill a visibility audit request'
-    );
+    const linkUrl = new URL(href);
+    assert.equal(linkUrl.origin, 'https://wa.me');
+    assert.equal(linkUrl.pathname, '/447700704591');
+    assert.equal(linkUrl.username + linkUrl.password + linkUrl.hash, '');
+    assert.deepEqual([...linkUrl.searchParams], [['text', WHATSAPP_TEXT]]);
   }
 
+  assert.match(html, /<a\b[^>]*href=["']mailto:info@antoniopereiraweb\.co\.uk\?subject=Free%20Visibility%20Audit["']/i);
   const visibleText = getVisibleText(html);
   assert.ok(visibleText.includes(SITE_EMAIL), 'the contact email should be visible in the page content');
   assert.equal(
@@ -486,41 +476,77 @@ test('progressive enhancement hooks and CI contract are present', () => {
   const mainScript = readRequiredFile(SCRIPT_PATH);
   const workflow = readRequiredFile(QUALITY_WORKFLOW_PATH);
 
-  assert.ok(normalizeText(mainScript).length > 0, 'main.js should contain progressive enhancement code');
-  assert.match(
-    html,
-    new RegExp(
-      `<script\\b(?=[^>]*src=["']${escapeRegExp(SCRIPT_PATH)}["'])(?=[^>]*defer\\b)[^>]*><\\/script>`,
-      'i'
-    ),
-    'index.html should load the main script with defer'
-  );
-  assert.match(
-    html,
-    /<header\b[^>]*class=["'][^"']*\bsite-header\b[^"']*["'][^>]*data-site-header\b[^>]*>/i,
-    'index.html should expose a header hook for progressive state changes'
-  );
-  assert.match(
-    html,
-    /<button\b[^>]*data-menu-toggle\b[^>]*aria-expanded=["']false["'][^>]*aria-controls=["'][^"']+["'][^>]*hidden\b[^>]*>/i,
-    'index.html should include a menu toggle button that starts hidden and collapsed'
-  );
+  assert.ok(normalizeText(mainScript).length > 0, 'landing.js should contain progressive enhancement code');
+  const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
+  assert.ok(scripts.some(tag => /\bsrc=["']assets\/js\/landing\.js["']/i.test(tag) && /\bdefer\b/i.test(tag)), 'index.html should load landing.js with defer');
 
-  const navMatch = html.match(/<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>/i);
-  assert.ok(navMatch, 'index.html should include the primary navigation');
-  assert.match(navMatch[0], /\bid=["'][^"']+["']/i, 'the primary navigation should expose an id for the menu toggle');
-  assert.match(navMatch[0], /\bdata-nav\b/i, 'the primary navigation should expose a data-nav hook');
+  assert.match(html, /<header\b[^>]*>[\s\S]*?<button\b(?=[^>]*id=["']menu-toggle["'])(?=[^>]*type=["']button["'])(?=[^>]*aria-expanded=["']false["'])(?=[^>]*aria-controls=["']navigation["'])(?=[^>]*\shidden(?=\s|>))[^>]*>/i);
+  const navMatch = html.match(/<nav\b(?=[^>]*id=["']navigation["'])(?=[^>]*aria-label=["']Main navigation["'])[^>]*>/i);
+  assert.ok(navMatch, 'the labelled navigation should be the menu toggle target');
+  assert.doesNotMatch(navMatch[0], /\s(?:hidden|data-collapsible)\b/i, 'navigation must work without JavaScript');
+  // Run the real, dependency-free enhancement against a small DOM event harness.
+  const handlers = {};
+  const expanded = new Map([['aria-expanded', 'false']]);
+  const classes = new Set();
+  let focusRestored = false;
+  const listen = target => (event, callback) => { handlers[`${target}:${event}`] = callback; };
+  const toggle = {
+    hidden: true, textContent: 'Menu',
+    setAttribute: (name, value) => expanded.set(name, value),
+    getAttribute: name => expanded.get(name),
+    addEventListener: listen('toggle'),
+    focus: () => { focusRestored = true; },
+  };
+  const navigation = {
+    dataset: {}, addEventListener: listen('navigation'),
+    classList: {
+      remove: value => classes.delete(value),
+      toggle: (value, force) => force ? classes.add(value) : classes.delete(value),
+    },
+  };
+  const mobile = { matches: true, addEventListener: listen('mobile') };
+  const year = {};
+  vm.runInNewContext(mainScript, {
+    document: {
+      getElementById: id => ({ 'menu-toggle': toggle, navigation, year })[id],
+      addEventListener: listen('document'),
+    },
+    window: { matchMedia: query => {
+      assert.equal(query, '(max-width: 760px)');
+      return mobile;
+    } },
+  }, { filename: SCRIPT_PATH, timeout: 1000 });
 
-  const revealHooks = html.match(/\bdata-reveal\b/gi) ?? [];
-  assert.ok(revealHooks.length >= 6, 'index.html should add reveal hooks across key landing-page sections');
+  assert.equal(toggle.hidden, false);
+  assert.equal(navigation.dataset.collapsible, 'true');
+  assert.equal(year.textContent, new Date().getFullYear());
+  const assertMenu = open => {
+    assert.equal(expanded.get('aria-expanded'), String(open));
+    assert.equal(classes.has('is-open'), open);
+    assert.equal(toggle.textContent, open ? 'Close' : 'Menu');
+  };
+  handlers['toggle:click']();
+  assertMenu(true);
+  handlers['document:keydown']({ key: 'Escape' });
+  assertMenu(false);
+  assert.equal(focusRestored, true, 'closing via Escape must return focus to the menu button');
+  handlers['toggle:click']();
+  handlers['navigation:click']({ target: { closest: selector => selector === 'a' } });
+  assertMenu(false);
+  handlers['toggle:click']();
+  handlers['mobile:change']();
+  assertMenu(false);
 
   const faqSectionMatch = html.match(/<section\b[^>]*id=["']faq["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(faqSectionMatch, 'index.html should include an FAQ section');
   const faqMarkup = faqSectionMatch[1];
-  const detailsMatches = faqMarkup.match(/<details\b[^>]*class=["'][^"']*\bfaq-item\b[^"']*["'][^>]*>/gi) ?? [];
-  const summaryMatches = faqMarkup.match(/<summary\b[^>]*>/gi) ?? [];
-  assert.equal(detailsMatches.length, 6, 'the FAQ should keep all six questions in native details elements');
-  assert.equal(summaryMatches.length, detailsMatches.length, 'every FAQ item should expose a native summary');
+  const details = [...faqMarkup.matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi)];
+  assert.equal(details.length, 7, 'the FAQ should keep all seven questions in native details elements');
+  assert.equal((faqMarkup.match(/<summary\b[^>]*>/gi) ?? []).length, details.length);
+  assert.equal((faqMarkup.match(/<details\b[^>]*>/gi) ?? []).length, details.length);
+  for (const [, question, answer] of details) {
+    assert.ok(getVisibleText(question).length > 5 && getVisibleText(answer).length > 10, 'each FAQ needs a visible question and substantive answer');
+  }
   assert.doesNotMatch(
     faqMarkup,
     /<(?:button|div)\b[^>]*data-faq/i,
@@ -633,13 +659,22 @@ test('legal pages identify the Jersey sole-trader counterparty and complete the 
   const terms = readRequiredFile('terms.html');
   const privacyText = getVisibleText(privacy);
   const termsText = getVisibleText(terms);
-  const controllerName = 'Antonio Pereira, trading as Antonio Pereira Web';
+  const controllerName = 'Antonio Pereira';
 
   for (const [file, visibleText] of [['privacy.html', privacyText], ['terms.html', termsText]]) {
     assert.match(visibleText, new RegExp(escapeRegExp(controllerName), 'i'), `${file} should identify the natural-person provider`);
     assert.match(visibleText, /Jersey, Channel Islands/i, `${file} should identify the Jersey establishment`);
     assert.doesNotMatch(visibleText, /UK[- ]established|established in (?:the )?UK/i, `${file} should not claim UK establishment`);
   }
+
+  assert.match(privacyText, /controller is Antonio Pereira \(Jersey Office of the Information Commissioner registration no\. 104300\s*\), a sole trader/i);
+  assert.match(termsText, /offered by Antonio Pereira \("Antonio"\)/i);
+  assert.match(termsText, /Antonio is a sole trader established in Jersey/i);
+  for (const [file, html] of [['privacy.html', privacy], ['terms.html', terms]]) {
+    assert.doesNotMatch(getVisibleText(html), /trading as Antonio Pereira Web/i, `${file} must identify the sole trader without the old trade name`);
+    assert.doesNotMatch(html, /<address\b|itemprop=["'](?:streetAddress|postalCode)["']/i, `${file} must avoid publishing private address metadata`);
+  }
+  assert.match(privacy, /<time\b[^>]*datetime=["']2026-12-10["'][^>]*>10 December 2026<\/time>/i);
 
   for (const heading of [
     'Controller and contact details',
@@ -702,9 +737,14 @@ test('privacy notice transparently covers UK GDPR scope without inventing a UK e
   assert.match(privacyText, /0303 123 1113/i);
 });
 
-test('every HTML page uses the shared presentation layer', () => {
-  for (const file of ['index.html', 'privacy.html', 'terms.html']) {
-    assertSharedStylesheetLink(readRequiredFile(file), file);
+test('each public HTML page loads its local presentation layer', () => {
+  for (const [file, stylesheet] of [
+    ['index.html', LANDING_STYLESHEET_PATH],
+    ['privacy.html', STYLESHEET_PATH],
+    ['terms.html', STYLESHEET_PATH],
+  ]) {
+    assertStylesheetLink(readRequiredFile(file), file, stylesheet);
+    assert.ok(readRequiredFile(stylesheet).trim().length > 0);
   }
 });
 
@@ -737,18 +777,21 @@ test('the stylesheet defines the responsive and accessible presentation contract
   }
 });
 
-test('index.html exposes the CSS-built visibility visual and mobile audit action', () => {
+test('index.html exposes a named audit preview and a mobile route to the real contact actions', () => {
   const html = readRequiredFile('index.html');
-
-  assert.match(html, /class=["'][^"']*\bvisibility-map\b[^"']*["']/i);
-  assert.match(
-    html,
-    new RegExp(
-      `<a\\b(?=[^>]*class=["'][^"']*\\bmobile-audit-cta\\b[^"']*["'])(?=[^>]*href=["']${escapeRegExp(WHATSAPP_URL_PREFIX)}[^"']+["'])[^>]*>`,
-      'i'
-    ),
-    'index.html should include a mobile WhatsApp audit action'
-  );
+  const css = readRequiredFile(LANDING_STYLESHEET_PATH);
+  const preview = html.match(/<aside\b[^>]*class=["'][^"']*\baudit-preview\b[^"']*["'][^>]*>([\s\S]*?)<\/aside>/i);
+  assert.ok(preview, 'the hero should keep a semantic audit preview');
+  assert.equal((preview[1].match(/class=["'][^"']*\baudit-row\b[^"']*["']/gi) ?? []).length, 4);
+  assert.match(css, /\.audit-preview\s*\{/i);
+  assert.match(html, /<div\b[^>]*class=["']mobile-cta["'][^>]*>\s*<a\b(?=[^>]*href=["']#contact["'])[^>]*>Get my free visibility audit<\/a>/i);
+  const contact = html.match(/<section\b[^>]*id=["']contact["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(contact);
+  assert.match(contact[1], /href=["']https:\/\/wa\.me\//i);
+  assert.match(contact[1], /href=["']mailto:info@antoniopereiraweb\.co\.uk/i);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.mobile-cta\s*\{[^}]*display:\s*block/i);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?nav\[data-collapsible=["']true["']\]\s*\{[^}]*display:\s*none/i);
+  assert.match(css, /nav\[data-collapsible=["']true["']\]\.is-open\s*\{[^}]*display:\s*flex/i);
 });
 
 test('footer links render as full-height touch targets', () => {
