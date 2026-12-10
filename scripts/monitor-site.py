@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only HTTPS contract monitor for the APW institutional public release."""
 import concurrent.futures
+from pathlib import Path
 import re
 import ssl
 import time
@@ -84,7 +85,7 @@ def parse(body):
     return d
 
 
-def fetch(route):
+def fetch(route, timeout=TIMEOUT):
     if route not in (*TARGETS, SOCIAL_CARD):
         raise Fault("TARGET_NOT_ALLOWLISTED")
     req = urllib.request.Request(ORIGIN + route, headers={
@@ -93,7 +94,7 @@ def fetch(route):
     })
     try:
         start = time.monotonic()
-        with urllib.request.build_opener(NoRedirect()).open(req, timeout=TIMEOUT) as r:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as r:
             # Response-header latency, not Core Web Vitals or lab page-load time.
             timing = time.monotonic() - start
             if r.status != 200:
@@ -178,10 +179,11 @@ def audit_page(route, doc):
         if alt != {"en": [ORIGIN+en], "pt": [ORIGIN+pt], "x-default": [ORIGIN+en]}:
             issues.add(("SEO", "BILINGUAL_ALTERNATES"))
         policies = meta.get("content-security-policy", [])
-        required = {"default-src 'self'", "script-src 'self'", "connect-src 'none'",
+        script_policy = "script-src 'none'" if route in SERVICES else "script-src 'self'"
+        required = {"default-src 'self'", script_policy, "connect-src 'none'",
                     "object-src 'none'", "base-uri 'none'", "form-action 'none'"}
-        directives = {" ".join(s.split()) for p in policies for s in p.split(";")}
-        if len(policies) != 1 or not required <= directives or len({s.split()[0] for s in directives if s}) != len(directives - {""}):
+        directives = [" ".join(d.split()) for p in policies for d in p.split(";") if d.strip()]
+        if len(policies) != 1 or not required <= set(directives) or len({d.split()[0] for d in directives}) != len(directives):
             issues.add(("SECURITY", "CSP_REGRESSION"))
         if any(tag == "meta" and "refresh" == (a.get("http-equiv") or "").lower()
                for tag, a in doc.tags):
@@ -260,6 +262,56 @@ def exit_status(issues):
     return int(any(not advisory(issue) for issue in issues))
 
 
+def deployment_status(expected, get, attempts=8, pause=12, sleep=time.sleep):
+    """Wait for actual release bytes, not for a marker shared by older deploys."""
+    routes = ("/sitemap.xml", *PAGES)
+    for attempt in range(1, attempts + 1):
+        waiting = []
+        for route in routes:
+            try:
+                body, _ = get(route)
+            except Fault as error:
+                code = str(error)
+                if code not in {"HTTP_404", "HTTP_502", "HTTP_503", "HTTP_504", "TIMEOUT", "NETWORK_ERROR"}:
+                    return False, ((route, code),)
+                waiting.append((route, code))
+            else:
+                if body != expected[route]:
+                    waiting.append((route, "RELEASE_BYTES_DIFFER"))
+            if route == "/sitemap.xml" and waiting:
+                # Avoid duplicate traffic while the site's root manifest is stale.
+                break
+        if not waiting:
+            print(f"DEPLOY_READY canonical_routes={len(PAGES)} attempt={attempt}")
+            return True, ()
+        print(f"DEPLOY_WAIT attempt={attempt}/{attempts} {waiting}", flush=True)
+        if attempt < attempts:
+            sleep(pause)
+    return False, tuple(waiting)
+
+
+def gate():
+    root = Path(__file__).resolve().parents[1]
+    expected = {route: (root / (route.lstrip("/") + ("index.html" if route.endswith("/") else ""))).read_bytes()
+                for route in ("/sitemap.xml", *PAGES)}
+    def bounded_fetch(route):
+        return fetch(route, timeout=5)
+    # Parallelise the bounded read set to keep the verification within the job timeout.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        cache = {}
+        def fetch_release(route):
+            if route == "/sitemap.xml":
+                cache.clear()
+                return bounded_fetch(route)
+            if not cache:
+                cache.update({p: pool.submit(bounded_fetch, p) for p in PAGES})
+            return cache[route].result()
+        ok, findings = deployment_status(expected, fetch_release)
+    if not ok:
+        print("ACTION_REQUIRED DEPLOY_NOT_READY_OR_CHANGED", findings)
+    return int(not ok)
+
+
 def main():
     bodies, docs, issues = {}, {}, set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -312,4 +364,5 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+    raise SystemExit(gate() if sys.argv[1:] == ["--wait-deploy"] else main())

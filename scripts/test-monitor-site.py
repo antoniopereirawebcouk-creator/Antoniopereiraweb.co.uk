@@ -70,5 +70,59 @@ class MonitorTests(unittest.TestCase):
         self.assertFalse(slow)
 
 
+    def test_service_csp_must_block_all_scripts(self):
+        root = Path(__file__).resolve().parents[1]
+        for route in M["SERVICES"]:
+            source = (root / (route.lstrip("/") + "index.html")).read_bytes()
+            with self.subTest(route=route):
+                security = ("SECURITY", "CSP_REGRESSION")
+                self.assertNotIn(security, M["audit_page"](route, M["parse"](source)))
+                self.assertIn(security, M["audit_page"](route, M["parse"](
+                    source.replace(b"script-src 'none'", b"script-src 'self'"))))
+                self.assertIn(security, M["audit_page"](route, M["parse"](
+                    source.replace(b"script-src 'none';", b"script-src 'none'; script-src 'none';"))))
+
+    def test_pre_existing_interactive_pages_keep_their_csp(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_bytes()
+        self.assertNotIn(("SECURITY", "CSP_REGRESSION"), M["audit_page"]("/", M["parse"](source)))
+        self.assertIn(("SECURITY", "CSP_REGRESSION"), M["audit_page"]("/", M["parse"](
+            source.replace(b"script-src 'self'", b"script-src *"))))
+
+    def test_deploy_waits_for_new_sitemap_and_all_pages(self):
+        rev = M["deployment_status"]
+        pages = M["PAGES"]
+        expected = dict.fromkeys(("/sitemap.xml", *pages), b"new")
+        replies = iter([b"old", b"new", b"new"])
+        notices = []
+        missing = pages[-1]
+        n = 0
+        def get(route):
+            nonlocal n
+            if route == "/sitemap.xml":
+                n += 1
+                return next(replies), 0
+            if n == 2 and route == missing:
+                raise M["Fault"]("HTTP_404")
+            return b"new", 0
+        self.assertEqual(rev(expected, get, attempts=3, sleep=notices.append), (True, ()))
+        self.assertEqual(len(notices), 2)
+
+    def test_permanent_deploy_error_fails(self):
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"]), b"new")
+        self.assertEqual(M["deployment_status"](expected, lambda _: (b"old", 0), attempts=2,
+                         sleep=lambda _: None), (False, (("/sitemap.xml", "RELEASE_BYTES_DIFFER"),)))
+
+    def test_deploy_does_not_defer_security_fault(self):
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"]), b"new")
+        def get(route):
+            if route == "/sitemap.xml":
+                return b"new", 0
+            raise M["Fault"]("SEO_NOINDEX_HEADER")
+        def never(_):
+            self.fail("No delay for security or policy findings")
+        self.assertEqual(M["deployment_status"](expected, get, sleep=never),
+                         (False, (("/", "SEO_NOINDEX_HEADER"),)))
+
+
 if __name__ == "__main__":
     unittest.main()
