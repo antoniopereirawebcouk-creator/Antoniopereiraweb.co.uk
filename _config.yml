@@ -1,0 +1,9 @@
+# The Pages site is an information-only portfolio. Do not serve build/QA files.
+exclude:
+  - README.md
+  - docs/
+  - package.json
+  - scripts/
+  - tests/
+  - .github/
+  - .git/

@@ -1,12 +1,10 @@
 {
-  "name": "antoniopereiraweb-landing-page",
+  "name": "antoniopereiraweb-institutional",
   "private": true,
   "version": "0.0.0",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": {"node": ">=20"},
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "validate:site": "node scripts/validate-site.mjs"
+    "test": "bash scripts/verify-legacy-quality.sh && node --test scripts/institutional-quality.test.mjs",
+    "validate:site": "node --test scripts/institutional-quality.test.mjs"
   }
 }
