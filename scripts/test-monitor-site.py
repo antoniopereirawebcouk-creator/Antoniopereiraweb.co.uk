@@ -51,6 +51,16 @@ class MonitorTests(unittest.TestCase):
         self.assertIn(("SECURITY", "UNAPPROVED_NAVIGATION_TARGET"), issues)
         self.assertIn(("LINKS", "UNAPPROVED_INTERNAL_TARGET"), issues)
 
+    def test_only_known_sector_queries_on_bilingual_demo_anchors(self):
+        for href in ('/demo/?sector=garage', '/pt/demo/?sector=construction', '/pt/demo/?sector=cleaning'):
+            with self.subTest(href=href):
+                doc = M["parse"](f'<a href="{href}">Demo</a>'.encode())
+                self.assertEqual(M["audit_links"]("/", doc, {}), set())
+        for href in ('/demo/?sector=other', '/demo/?sector=garage&amp;ref=a', '/services/?sector=garage'):
+            with self.subTest(href=href):
+                doc = M["parse"](f'<a href="{href}">Demo</a>'.encode())
+                self.assertIn(("LINKS", "UNAPPROVED_INTERNAL_TARGET"), M["audit_links"]("/", doc, {}))
+
     def test_invalid_fragment_fails(self):
         doc = M["parse"](b'<a href="/#lost">Missing</a>')
         self.assertIn(("LINKS", "MISSING_INTERNAL_FRAGMENT"), M["audit_links"]("/", doc, {"/": doc}))
