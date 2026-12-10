@@ -11,7 +11,8 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
 ORIGIN = "https://antoniopereiraweb.co.uk"
-GUIDE_PAIRS = (("/guides/google-maps-jersey-uk/", "/pt/guias/google-maps-jersey-reino-unido/"),
+GUIDE_PAIRS = (("/guides/", "/pt/guias/"),
+               ("/guides/google-maps-jersey-uk/", "/pt/guias/google-maps-jersey-reino-unido/"),
                ("/guides/get-more-customers-from-google/", "/pt/guias/conseguir-clientes-atraves-do-google/"))
 GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
 PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", *GUIDES)
