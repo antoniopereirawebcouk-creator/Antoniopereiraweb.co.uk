@@ -119,6 +119,17 @@ class MonitorTests(unittest.TestCase):
             self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(addr, b"#contact-start", 1))))
             self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(b"</main>", b"<p>info@antoniopereiraweb.co.uk</p></main>"))))
 
+    def test_whatsapp_requires_exact_locale_and_no_extra_params(self):
+        audit=M["audit_links"]
+        links=M["APPROVED_WHATSAPP"]
+        link=lambda url: M["parse"](f'<a href="{url}">WhatsApp</a>'.encode())
+        fail=("SECURITY", "UNAPPROVED_NAVIGATION_TARGET")
+        self.assertEqual(audit("/demo/", link(links["en"]), {}), set())
+        self.assertEqual(audit("/pt/demo/", link(links["pt"]), {}), set())
+        self.assertIn(fail, audit("/demo/",link(links["pt"]),{}))
+        self.assertIn(fail, audit("/demo/",link(links["en"]+"&x=2"),{}))
+        self.assertIn(fail, audit("/privacy.html",link(links["en"]),{}))
+
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
         pages = M["PAGES"]

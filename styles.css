@@ -252,3 +252,8 @@ body{background:#f7fafc}
 .hero .hero-consultation{min-height:2.75rem;display:inline-flex;align-items:center}
 @media (max-width:48rem){.proof-grid,.consultant-bento{grid-template-columns:1fr}.proof-link{gap:.65rem}.proof-media{aspect-ratio:16/9}.proof-copy p{font-size:.9rem}.consultant-section{padding-bottom:0}.mobile-links a{min-height:2.75rem;display:flex;align-items:center}.hero .actions{gap:.45rem .8rem}}
 @media (prefers-reduced-motion:no-preference){.proof-link{transition:transform .2s ease,box-shadow .2s ease}.proof-link:is(:focus-visible,:hover){transform:translateY(-2px);box-shadow:0 8px 20px #132e4926}}
+
+/* External contact opens the visitor's WhatsApp; there is no embedded widget or auto-send. */
+a.apw-whatsapp-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:.25rem 0;padding:.5rem .85rem;background:#146344;color:#fff;border:1px solid #146344;border-radius:.65rem;text-align:center;font-weight:750;text-decoration:none}
+a.apw-whatsapp-button:hover{background:#105239;color:#fff;text-decoration:underline;text-underline-offset:.18em}
+a.apw-whatsapp-button:focus-visible{outline:3px solid #147eb7;outline-offset:3px}

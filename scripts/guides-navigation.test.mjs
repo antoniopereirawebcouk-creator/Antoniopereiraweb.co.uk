@@ -26,8 +26,11 @@ for(const x of groups) test('Guides discovery, bilingual metadata and informatio
   assert.ok(page.includes('href="'+x.services+'#'+id+'"')&&home.includes('id="'+id+'"'));
  }
  for(const text of [hub,read(file(x.a)),read(file(x.b))]){
+   const links=[...text.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map(m=>m[1]);
+   const waApproved = new Set(["https://wa.me/447700704591?text=Hi%2C%20I%20run%20a%20business%20in%20Jersey%20and%20would%20like%20to%20discuss%20a%20project.", "https://wa.me/447700704591?text=Ol%C3%A1%2C%20tenho%20uma%20empresa%20em%20Jersey%20e%20gostaria%20de%20falar%20sobre%20um%20projeto."]);
+   assert.ok(links.length===1 && waApproved.has(links[0]));
    assert.match(text,/<meta name="description" content="[^"]{70,175}">/);
-   assert.doesNotMatch(text,/<(?:form|input|iframe|script)\b|mailto:|wa\.me|#consultation|(?:£|€|\$)\s*\d|noindex|nosnippet/i);
+   assert.doesNotMatch(text,/<(?:form|input|iframe|script)\b|mailto:|#consultation|(?:£|€|\$)\s*\d|noindex|nosnippet/i);
    assert.match(text,/form-action 'none'/);assert.match(text,/connect-src 'none'/);
  }
 });

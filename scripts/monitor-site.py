@@ -37,7 +37,9 @@ TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
 MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
 APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry'
+APPROVED_WHATSAPP = {'en': 'https://wa.me/447700704591?text=Hi%2C%20I%20run%20a%20business%20in%20Jersey%20and%20would%20like%20to%20discuss%20a%20project.', 'pt': 'https://wa.me/447700704591?text=Ol%C3%A1%2C%20tenho%20uma%20empresa%20em%20Jersey%20e%20gostaria%20de%20falar%20sobre%20um%20projeto.'}
 LEGAL_EXTERNAL = {
+    "https://www.whatsapp.com/legal/privacy-policy",
     "https://policies.google.com/privacy?hl=en-GB",
     "https://policies.google.com/privacy?hl=pt-PT",
     "mailto:info@antoniopereiraweb.co.uk?subject=Privacy%20enquiry",
@@ -203,6 +205,11 @@ def audit_page(route, doc):
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
         if cta not in txt or scope not in txt or mail_links != [APPROVED_ENQUIRY_MAILTO]:
             issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
+    if route in PAGES and route not in {"/privacy.html", "/terms.html"}:
+        lang = "pt" if route.startswith("/pt/") else "en"
+        wa_links = [ref for tag, _, ref in doc.refs if tag == "a" and urllib.parse.urlsplit(ref).netloc.lower()=="wa.me"]
+        if wa_links != [APPROVED_WHATSAPP[lang]]:
+            issues.add(("FUNCTION", "APPROVED_WHATSAPP_PATH_MISSING"))
     if route in (*GUIDES, *SERVICES):
         contact = "/pt/#contact" if route.startswith("/pt/") else "/#contact"
         if not any(tag == "a" and ref == contact for tag, _, ref in doc.refs):
@@ -228,6 +235,8 @@ def audit_links(route, doc, docs):
     for tag, attr, ref in doc.refs:
         if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
                            or (route in {"/", "/pt/", "/demo/", "/pt/demo/"} and ref == APPROVED_ENQUIRY_MAILTO)
+                           or (route in PAGES and route not in {"/privacy.html", "/terms.html"}
+                               and ref == APPROVED_WHATSAPP["pt" if route.startswith("/pt/") else "en"])
                            or (route in GUIDES and ref in GUIDE_SOURCES)
                            or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue
