@@ -36,7 +36,10 @@ SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
 MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
+APPROVED_ENQUIRY_MAILTO = 'mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry'
 LEGAL_EXTERNAL = {
+    "https://policies.google.com/privacy?hl=en-GB",
+    "https://policies.google.com/privacy?hl=pt-PT",
     "mailto:info@antoniopereiraweb.co.uk",
     "https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages",
     "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
@@ -194,7 +197,10 @@ def audit_page(route, doc):
         anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
         if not {demo, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids:
             issues.add(("FUNCTION", "INSTITUTIONAL_NAV_MISSING"))
-        if route == "/" and "Book a Free Consultation" not in txt:
+        cta, scope = (('Email about your project', 'from businesses in Jersey') if route == '/'
+                      else ('Escrever sobre o teu projeto', 'pedidos de empresas em Jersey'))
+        mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
+        if cta not in txt or scope not in txt or mail_links != [APPROVED_ENQUIRY_MAILTO]:
             issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
     if "/demo/" in route:
         if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
@@ -213,6 +219,7 @@ def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
         if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
+                           or (route in {"/", "/pt/"} and ref == APPROVED_ENQUIRY_MAILTO)
                            or (route in GUIDES and ref in GUIDE_SOURCES)
                            or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue

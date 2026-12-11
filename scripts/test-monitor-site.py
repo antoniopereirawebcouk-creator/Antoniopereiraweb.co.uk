@@ -98,6 +98,17 @@ class MonitorTests(unittest.TestCase):
         self.assertIn(("SECURITY", "CSP_REGRESSION"), M["audit_page"]("/", M["parse"](
             source.replace(b"script-src 'self'", b"script-src *"))))
 
+    def test_only_exact_business_link_is_allowed_on_homepages(self):
+        m = M["APPROVED_ENQUIRY_MAILTO"]
+        a = M["audit_links"]
+        link = lambda ref: M["parse"](f'<a href="{ref}">Email</a>'.encode())
+        unapproved = ("SECURITY", "UNAPPROVED_NAVIGATION_TARGET")
+        for route in ("/", "/pt/"):
+            self.assertEqual(a(route, link(m), {}), set())
+            self.assertIn(unapproved, a(route, link(m + "&bcc=other@example.invalid"), {}))
+            self.assertIn(unapproved, a(route, link("mailto:other@example.invalid"), {}))
+        self.assertIn(unapproved, a("/demo/", link(m), {}))
+
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
         pages = M["PAGES"]
