@@ -53,12 +53,13 @@ test('All nested HTML, XML, same-domain references and fragments resolve',()=>{
  input.set('sitemap.xml',parseXml(doc('sitemap.xml'),'sitemap.xml'));
  console.log('Checked',input.size,'HTML/XML documents and',validateInternalReferences(root,input),'references');
 });
-test('Informational only: no forms, requests, data capture, administrative bridges or public prices',()=>{
+test('No forms, on-site data capture, administrative bridges or public prices; one exact enquiry link per home',()=>{
  for(const f of Object.keys(pages)) {
   assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:wa\.me|checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
   assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
   if(!['privacy.html','terms.html'].includes(f)) {
-   assert.doesNotMatch(doc(f),/href=["']mailto:/i,f);
+   const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
+   assert.deepEqual(mail,['index.html','pt/index.html'].includes(f)?['mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry']:[],f);
    assert.match(doc(f),/connect-src 'none'/);
    assert.match(doc(f),/form-action 'none'/);
   }
@@ -94,11 +95,15 @@ test('Canonical pages, bilingual reciprocity, crawl readiness and excluded error
  assert.doesNotMatch(doc('sitemap.xml'),/404/);
  assert.ok(doc('robots.txt').includes('Sitemap: '+site+'/sitemap.xml'));
 });
-test('Approved bilingual UI and video: free consultation leads only to information; demo links separate',()=>{
- assert.match(doc('index.html'),/<a[^>]*href="#consultation"[^>]*>[\s\S]*?Book a Free Consultation/i);
- assert.match(doc('pt/index.html'),/Marcar uma consulta gratuita/);
- assert.match(doc('index.html'),/Consultations[\s\S]{0,100}not open/i);
- assert.match(doc('pt/index.html'),/ainda não estão disponíveis/i);
+test('Approved Jersey-only business enquiries with bilingual safeguards and unchanged video/demo',()=>{
+ assert.match(doc('index.html'),/Email about your project/);
+ assert.match(doc('pt/index.html'),/Escrever sobre o teu projeto/);
+ assert.match(doc('index.html'),/from businesses in Jersey/);
+ assert.match(doc('pt/index.html'),/pedidos de empresas em Jersey/);
+ assert.match(doc('index.html'),/does not make a booking or create a contract/);
+ assert.match(doc('pt/index.html'),/não constitui uma marcação ou um contrato/);
+ assert.match(doc('privacy.html'),/Business enquiries/);
+ assert.match(doc('privacy.html'),/Pedidos empresariais/);
  assert.match(doc('index.html'),/href="\/demo\/"/);
  assert.match(doc('pt/index.html'),/href="\/pt\/demo\/"/);
  assert.match(doc('demo/index.html'),/fictional data/i);

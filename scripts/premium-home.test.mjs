@@ -7,7 +7,7 @@ for(const pt of [false,true]) test(pt?'página inicial PT':'EN homepage',()=>{
  const base=pt?'/pt/demo/':'/demo/';
  const hero=h.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1];
  assert.ok(hero?.includes('class="button primary" href="'+base+'"'),'first action goes to the interactive demo');
- assert.ok(hero?.includes('href="#consultation" aria-describedby="booking-note"'),'booking remains secondary and explicitly closed');
+ assert.ok(hero?.includes('href="#consultation" aria-describedby="booking-note"'),'email enquiries remain secondary to the fictional demo');
  assert.ok(h.indexOf('id="portfolio"')<h.indexOf('id="services"') && h.includes('id="portfolio"'),'portfolio follows hero, before service grid');
  assert.ok(h.includes('id="consultant"'),'factual consultant profile exists');
  for(const sector of ['cleaning','construction','garage']){
