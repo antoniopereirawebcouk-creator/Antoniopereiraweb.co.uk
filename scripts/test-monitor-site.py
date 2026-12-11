@@ -109,7 +109,7 @@ class MonitorTests(unittest.TestCase):
             self.assertIn(unapproved, a(route, link("mailto:other@example.invalid"), {}))
         self.assertIn(unapproved, a("/guides/", link(m), {}))
 
-    def test_demo_contact_checks_require_two_exact_links_and_visible_address(self):
+    def test_demo_contact_checks_require_two_exact_links_and_no_visible_address(self):
         for route in ("/demo/", "/pt/demo/"):
             source = (Path(__file__).resolve().parents[1] / (route.strip("/") + "/index.html")).read_bytes()
             addr = M["APPROVED_ENQUIRY_MAILTO"].encode()
@@ -117,6 +117,7 @@ class MonitorTests(unittest.TestCase):
             issue = ("FUNCTION", "DEMO_CONTACT_PATH_MISSING")
             self.assertNotIn(issue, M["audit_page"](route, M["parse"](source)))
             self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(addr, b"#contact-start", 1))))
+            self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(b"</main>", b"<p>info@antoniopereiraweb.co.uk</p></main>"))))
 
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
