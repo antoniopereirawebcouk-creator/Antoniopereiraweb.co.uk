@@ -30,3 +30,11 @@
 .workflow-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:43rem){.workflow-demo{grid-template-columns:1fr}}
 @media(max-width:24rem){.workflow-stages{grid-template-columns:1fr}}
+
+.workflow-contact{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-block:1rem;padding:1rem 1.2rem;border:1px solid var(--line);border-radius:.85rem;background:#fff;color:#102641}
+.workflow-contact h2{font-size:clamp(1.05rem,3vw,1.35rem);margin:0 0 .3rem}
+.workflow-contact p{margin:.2rem 0;color:var(--copy)}
+.workflow-email{overflow-wrap:anywhere;user-select:text;font-weight:650}
+.workflow-contact-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .85rem;border-radius:.65rem;background:#153960;color:#fff;font-weight:750;text-decoration:none;text-align:center}
+.workflow-contact-button:hover{background:#102641;text-decoration:underline;text-underline-offset:.2em}
+.workflow-contact-button:focus-visible{outline:3px solid #147eb7;outline-offset:3px}

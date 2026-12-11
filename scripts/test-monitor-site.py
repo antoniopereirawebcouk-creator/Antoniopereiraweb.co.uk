@@ -98,16 +98,25 @@ class MonitorTests(unittest.TestCase):
         self.assertIn(("SECURITY", "CSP_REGRESSION"), M["audit_page"]("/", M["parse"](
             source.replace(b"script-src 'self'", b"script-src *"))))
 
-    def test_only_exact_business_link_is_allowed_on_homepages(self):
+    def test_only_exact_business_link_is_allowed_on_home_and_demo_pages(self):
         m = M["APPROVED_ENQUIRY_MAILTO"]
         a = M["audit_links"]
         link = lambda ref: M["parse"](f'<a href="{ref}">Email</a>'.encode())
         unapproved = ("SECURITY", "UNAPPROVED_NAVIGATION_TARGET")
-        for route in ("/", "/pt/"):
+        for route in ("/", "/pt/", "/demo/", "/pt/demo/"):
             self.assertEqual(a(route, link(m), {}), set())
             self.assertIn(unapproved, a(route, link(m + "&bcc=other@example.invalid"), {}))
             self.assertIn(unapproved, a(route, link("mailto:other@example.invalid"), {}))
-        self.assertIn(unapproved, a("/demo/", link(m), {}))
+        self.assertIn(unapproved, a("/guides/", link(m), {}))
+
+    def test_demo_contact_checks_require_two_exact_links_and_visible_address(self):
+        for route in ("/demo/", "/pt/demo/"):
+            source = (Path(__file__).resolve().parents[1] / (route.strip("/") + "/index.html")).read_bytes()
+            addr = M["APPROVED_ENQUIRY_MAILTO"].encode()
+            self.assertEqual(source.count(addr), 2)
+            issue = ("FUNCTION", "DEMO_CONTACT_PATH_MISSING")
+            self.assertNotIn(issue, M["audit_page"](route, M["parse"](source)))
+            self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(addr, b"#contact-start", 1))))
 
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
