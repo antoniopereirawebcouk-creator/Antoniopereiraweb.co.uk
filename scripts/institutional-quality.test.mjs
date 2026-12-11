@@ -55,7 +55,7 @@ test('All nested HTML, XML, same-domain references and fragments resolve',()=>{
 });
 test('No forms, on-site data capture, administrative bridges or public prices; only the exact approved enquiry links on home and demo pages',()=>{
  for(const f of Object.keys(pages)) {
-  assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:wa\.me|checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
+  assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
   assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
   if(!['privacy.html','terms.html'].includes(f)) {
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
@@ -200,4 +200,19 @@ test('Verified Zoho is the only commercial CTA; addresses are not displayed; pri
  }
  assert.equal(doc('privacy.html').split('href="'+privacy+'"').length-1,2);
  assert.ok(doc('privacy.html').includes('https://www.zoho.com/privacy.html'));
+});
+
+test('One approved WhatsApp CTA per commercial page, localized, with no visible number',()=>{
+ for(const [f,route] of Object.entries(pages)){
+  const h=doc(f), links=[...h.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map(m=>m[1]);
+  if(route==='/privacy.html'||route==='/terms.html'){assert.deepEqual(links,[],route);continue}
+  const pt=route.startsWith('/pt/');
+  assert.equal(links.length,1,route);
+  const u=new URL(links[0]);
+  assert.equal(u.pathname,'/447700704591',route);
+  assert.deepEqual([...u.searchParams.keys()],['text'],route);
+  assert.equal(u.searchParams.get('text'),pt?'Olá, tenho uma empresa em Jersey e gostaria de falar sobre um projeto.':'Hi, I run a business in Jersey and would like to discuss a project.',route);
+  assert.ok(h.includes(pt?'Conversar no WhatsApp':'Chat on WhatsApp'),route);
+  assert.ok(!/447700704591|07700\s?704591/.test(cleanHtml(h)),route);
+ }
 });
