@@ -36,11 +36,12 @@ SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
 MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
-APPROVED_ENQUIRY_MAILTO = 'mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry'
+APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry'
 LEGAL_EXTERNAL = {
     "https://policies.google.com/privacy?hl=en-GB",
     "https://policies.google.com/privacy?hl=pt-PT",
-    "mailto:info@antoniopereiraweb.co.uk",
+    "mailto:info@antoniopereiraweb.co.uk?subject=Privacy%20enquiry",
+    "https://www.zoho.com/privacy.html",
     "https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages",
     "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
     "https://jerseyoic.org/guidance/data-protection/individual-rights/individual-rights-what-they-are-how-to-exercise-them-and-how-to-manage-them",
@@ -197,8 +198,8 @@ def audit_page(route, doc):
         anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
         if not {demo, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids:
             issues.add(("FUNCTION", "INSTITUTIONAL_NAV_MISSING"))
-        cta, scope = (('Email about your project', 'from businesses in Jersey') if route == '/'
-                      else ('Escrever sobre o teu projeto', 'pedidos de empresas em Jersey'))
+        cta, scope = (('Contact by Email', 'from businesses in Jersey') if route == '/'
+                      else ('Contactar por e-mail', 'pedidos de empresas em Jersey'))
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
         if cta not in txt or scope not in txt or mail_links != [APPROVED_ENQUIRY_MAILTO]:
             issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
@@ -208,7 +209,7 @@ def audit_page(route, doc):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
     if "/demo/" in route:
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
-        if mail_links != [APPROVED_ENQUIRY_MAILTO]*2 or APPROVED_ENQUIRY_MAILTO.split(":",1)[1].split("?",1)[0] not in txt:
+        if mail_links != [APPROVED_ENQUIRY_MAILTO]*2 or APPROVED_ENQUIRY_MAILTO.split(":",1)[1].split("?",1)[0] in txt:
             issues.add(("FUNCTION", "DEMO_CONTACT_PATH_MISSING"))
         if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
             issues.add(("FUNCTION", "DEMO_SCRIPT_MISSING"))

@@ -59,7 +59,7 @@ test('No forms, on-site data capture, administrative bridges or public prices; o
   assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
   if(!['privacy.html','terms.html'].includes(f)) {
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
-   const exact='mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry';
+   const exact='mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry';
    const count=['index.html','pt/index.html'].includes(f)?1:['demo/index.html','pt/demo/index.html'].includes(f)?2:0;
    assert.deepEqual(mail,Array(count).fill(exact),f);
    assert.match(doc(f),/connect-src 'none'/);
@@ -98,8 +98,8 @@ test('Canonical pages, bilingual reciprocity, crawl readiness and excluded error
  assert.ok(doc('robots.txt').includes('Sitemap: '+site+'/sitemap.xml'));
 });
 test('Approved Jersey-only business enquiries with bilingual safeguards and unchanged video/demo',()=>{
- assert.match(doc('index.html'),/Email about your project/);
- assert.match(doc('pt/index.html'),/Escrever sobre o teu projeto/);
+ assert.match(doc('index.html'),/Contact by Email/);
+ assert.match(doc('pt/index.html'),/Contactar por e-mail/);
  assert.match(doc('index.html'),/from businesses in Jersey/);
  assert.match(doc('pt/index.html'),/pedidos de empresas em Jersey/);
  assert.match(doc('index.html'),/does not make a booking or create a contract/);
@@ -162,7 +162,7 @@ test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
 });
 
 test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
- const address='antoniopereiraweb.co.uk@gmail.com';
+ const address='info@antoniopereiraweb.co.uk';
  const email='mailto:'+address+'?subject=Jersey%20business%20enquiry';
  assert.equal(Object.keys(pages).length,26);
  for (const [f,route] of Object.entries(pages)) {
@@ -175,7 +175,7 @@ test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
    const entries=[...h.matchAll(/<section class="workflow-contact"[^>]*>([\s\S]*?)<\/section>/g)];
    assert.equal(entries.length,2,route);
    assert.ok(entries[0].index<h.indexOf('id="workflow"')&&entries[1].index>h.indexOf('id="workflow"'),route);
-   for(const e of entries) assert.ok(e[1].includes('>'+address+'</span>'),route);
+   for(const e of entries) assert.ok(!cleanHtml(e[1]).includes(address),route);
    assert.match(h,route.startsWith('/pt/')?/Só para empresas em Jersey/:/Jersey businesses only/);
   } else if (route==='/privacy.html'||route==='/terms.html') {
    for(const target of ['/#contact','/pt/#contact']) assert.ok(h.includes('href="'+target+'"'),route);
@@ -184,4 +184,20 @@ test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
    assert.equal(h.split('href="'+target+'"').length-1,1,route);
   }
  }
+});
+
+test('Verified Zoho is the only commercial CTA; addresses are not displayed; privacy has its own subject',()=>{
+ const business='mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry';
+ const privacy='mailto:info@antoniopereiraweb.co.uk?subject=Privacy%20enquiry';
+ for(const home of ['index.html','pt/index.html']){
+  const h=doc(home);
+  assert.ok(h.includes('href="'+business+'"'),home);
+  assert.doesNotMatch(cleanHtml(h),/info@antoniopereiraweb\.co\.uk|antoniopereiraweb\.co\.uk@gmail\.com/i,home);
+ }
+ for(const demo of ['demo/index.html','pt/demo/index.html']){
+  assert.ok(doc(demo).includes('href="'+business+'"'),demo);
+  assert.doesNotMatch(cleanHtml(doc(demo)),/info@antoniopereiraweb\.co\.uk|antoniopereiraweb\.co\.uk@gmail\.com/i,demo);
+ }
+ assert.equal(doc('privacy.html').split('href="'+privacy+'"').length-1,2);
+ assert.ok(doc('privacy.html').includes('https://www.zoho.com/privacy.html'));
 });
