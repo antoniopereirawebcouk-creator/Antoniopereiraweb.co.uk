@@ -53,13 +53,15 @@ test('All nested HTML, XML, same-domain references and fragments resolve',()=>{
  input.set('sitemap.xml',parseXml(doc('sitemap.xml'),'sitemap.xml'));
  console.log('Checked',input.size,'HTML/XML documents and',validateInternalReferences(root,input),'references');
 });
-test('No forms, on-site data capture, administrative bridges or public prices; one exact enquiry link per home',()=>{
+test('No forms, on-site data capture, administrative bridges or public prices; only the exact approved enquiry links on home and demo pages',()=>{
  for(const f of Object.keys(pages)) {
   assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:wa\.me|checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
   assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
   if(!['privacy.html','terms.html'].includes(f)) {
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
-   assert.deepEqual(mail,['index.html','pt/index.html'].includes(f)?['mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry']:[],f);
+   const exact='mailto:antoniopereiraweb.co.uk@gmail.com?subject=Jersey%20business%20enquiry';
+   const count=['index.html','pt/index.html'].includes(f)?1:['demo/index.html','pt/demo/index.html'].includes(f)?2:0;
+   assert.deepEqual(mail,Array(count).fill(exact),f);
    assert.match(doc(f),/connect-src 'none'/);
    assert.match(doc(f),/form-action 'none'/);
   }
@@ -156,5 +158,30 @@ test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
   assert.ok(b.length<36000,file);
   assert.equal(b.toString('ascii',0,4),'RIFF',file);
   assert.equal(b.toString('ascii',8,12),'WEBP',file);
+ }
+});
+
+test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
+ const address='antoniopereiraweb.co.uk@gmail.com';
+ const email='mailto:'+address+'?subject=Jersey%20business%20enquiry';
+ assert.equal(Object.keys(pages).length,26);
+ for (const [f,route] of Object.entries(pages)) {
+  const h=doc(f);
+  if (route==='/'||route==='/pt/') {
+   assert.ok(h.includes('href="'+email+'"'),route);
+  } else if (route==='/demo/'||route==='/pt/demo/') {
+   const links=[...h.matchAll(/href="(mailto:[^"]+)"/g)].map(x=>x[1]);
+   assert.deepEqual(links,[email,email],route);
+   const entries=[...h.matchAll(/<section class="workflow-contact"[^>]*>([\s\S]*?)<\/section>/g)];
+   assert.equal(entries.length,2,route);
+   assert.ok(entries[0].index<h.indexOf('id="workflow"')&&entries[1].index>h.indexOf('id="workflow"'),route);
+   for(const e of entries) assert.ok(e[1].includes('>'+address+'</span>'),route);
+   assert.match(h,route.startsWith('/pt/')?/Só para empresas em Jersey/:/Jersey businesses only/);
+  } else if (route==='/privacy.html'||route==='/terms.html') {
+   for(const target of ['/#contact','/pt/#contact']) assert.ok(h.includes('href="'+target+'"'),route);
+  } else {
+   const target=route.startsWith('/pt/')?'/pt/#contact':'/#contact';
+   assert.equal(h.split('href="'+target+'"').length-1,1,route);
+  }
  }
 });

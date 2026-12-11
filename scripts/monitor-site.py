@@ -202,7 +202,14 @@ def audit_page(route, doc):
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
         if cta not in txt or scope not in txt or mail_links != [APPROVED_ENQUIRY_MAILTO]:
             issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
+    if route in (*GUIDES, *SERVICES):
+        contact = "/pt/#contact" if route.startswith("/pt/") else "/#contact"
+        if not any(tag == "a" and ref == contact for tag, _, ref in doc.refs):
+            issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
     if "/demo/" in route:
+        mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
+        if mail_links != [APPROVED_ENQUIRY_MAILTO]*2 or APPROVED_ENQUIRY_MAILTO.split(":",1)[1].split("?",1)[0] not in txt:
+            issues.add(("FUNCTION", "DEMO_CONTACT_PATH_MISSING"))
         if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
             issues.add(("FUNCTION", "DEMO_SCRIPT_MISSING"))
         if not re.search(r"\b(?:fictional|fictício|fictícios)\b", txt, flags=re.I):
@@ -219,7 +226,7 @@ def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
         if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
-                           or (route in {"/", "/pt/"} and ref == APPROVED_ENQUIRY_MAILTO)
+                           or (route in {"/", "/pt/", "/demo/", "/pt/demo/"} and ref == APPROVED_ENQUIRY_MAILTO)
                            or (route in GUIDES and ref in GUIDE_SOURCES)
                            or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue
