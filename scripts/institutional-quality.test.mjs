@@ -237,3 +237,16 @@ test('UK-wide enquiry scope is consistent without extending in-person coverage o
   assert.ok(app.includes(note));
  }
 });
+
+test('Service demo copy distinguishes a fictional workflow from open project enquiries',()=>{
+ const servicePages=Object.keys(pages).filter(f=>/^(?:services|pt\/servicos)\/[^/]+\/index\.html$/.test(f));
+ assert.equal(servicePages.length,12);
+ for(const f of Object.keys(pages)){
+  const h=doc(f);
+  assert.doesNotMatch(h,/This website is for information only|Bookings are not open|Este site é apenas informativo|As marcações estão fechadas/i,f);
+  if(!servicePages.includes(f)) continue;
+  const paragraph=h.match(/<section class="hub-discovery"><div><h2>[^<]+<\/h2><p>([^<]+)/)?.[1];
+  assert.ok(paragraph,f);
+  assert.match(paragraph,f.startsWith('pt/')?/demonstração usa dados fictícios e não faz marcações nem envia pedidos.*orçamento em Jersey ou no Reino Unido/:/demo uses fictional data and does not book appointments or send enquiries.*project quote in Jersey or the UK/,f);
+ }
+});
