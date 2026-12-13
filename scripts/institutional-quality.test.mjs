@@ -59,9 +59,9 @@ test('No forms, on-site data capture, administrative bridges or public prices; o
   assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
   if(!['privacy.html','terms.html'].includes(f)) {
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
-   const exact='mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry';
+   const exact='mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry';
    const count=['index.html','pt/index.html'].includes(f)?1:['demo/index.html','pt/demo/index.html'].includes(f)?2:0;
-   assert.deepEqual(mail,Array(count).fill(exact),f);
+   assert.deepEqual(mail,Array(count).fill(f.startsWith('pt/') ? 'mailto:info@antoniopereiraweb.co.uk?subject=Pedido%20de%20or%C3%A7amento' : exact),f);
    assert.match(doc(f),/connect-src 'none'/);
    assert.match(doc(f),/form-action 'none'/);
   }
@@ -97,11 +97,11 @@ test('Canonical pages, bilingual reciprocity, crawl readiness and excluded error
  assert.doesNotMatch(doc('sitemap.xml'),/404/);
  assert.ok(doc('robots.txt').includes('Sitemap: '+site+'/sitemap.xml'));
 });
-test('Approved Jersey-only business enquiries with bilingual safeguards and unchanged video/demo',()=>{
+test('Approved Jersey and UK business enquiries with bilingual safeguards and unchanged video/demo',()=>{
  assert.match(doc('index.html'),/Contact by Email/);
  assert.match(doc('pt/index.html'),/Contactar por e-mail/);
- assert.match(doc('index.html'),/from businesses in Jersey/);
- assert.match(doc('pt/index.html'),/pedidos de empresas em Jersey/);
+ assert.match(doc('index.html'),/Based in Jersey, serving businesses across Jersey and the United Kingdom\. Open to new project enquiries\./);
+ assert.match(doc('pt/index.html'),/Com base em Jersey, trabalho com empresas em Jersey e em todo o Reino Unido\. Aceito pedidos para novos projetos\./);
  assert.match(doc('index.html'),/does not make a booking or create a contract/);
  assert.match(doc('pt/index.html'),/não constitui uma marcação ou um contrato/);
  assert.match(doc('privacy.html'),/Business enquiries/);
@@ -161,11 +161,11 @@ test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
  }
 });
 
-test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
+test('All 26 canonical pages expose a route to Jersey and UK business enquiries',()=>{
  const address='info@antoniopereiraweb.co.uk';
- const email='mailto:'+address+'?subject=Jersey%20business%20enquiry';
- assert.equal(Object.keys(pages).length,26);
+  assert.equal(Object.keys(pages).length,26);
  for (const [f,route] of Object.entries(pages)) {
+  const email='mailto:'+address+'?subject='+(route.startsWith('/pt/') ? 'Pedido%20de%20or%C3%A7amento' : 'Business%20project%20enquiry');
   const h=doc(f);
   if (route==='/'||route==='/pt/') {
    assert.ok(h.includes('href="'+email+'"'),route);
@@ -176,7 +176,7 @@ test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
    assert.equal(entries.length,2,route);
    assert.ok(entries[0].index<h.indexOf('id="workflow"')&&entries[1].index>h.indexOf('id="workflow"'),route);
    for(const e of entries) assert.ok(!cleanHtml(e[1]).includes(address),route);
-   assert.match(h,route.startsWith('/pt/')?/Só para empresas em Jersey/:/Jersey businesses only/);
+   assert.match(h,route.startsWith('/pt/')?/em Jersey e em todo o Reino Unido/:/from Jersey and across the UK/);
   } else if (route==='/privacy.html'||route==='/terms.html') {
    for(const target of ['/#contact','/pt/#contact']) assert.ok(h.includes('href="'+target+'"'),route);
   } else {
@@ -187,15 +187,15 @@ test('All 26 canonical pages expose a route to Jersey business enquiries',()=>{
 });
 
 test('Verified Zoho is the only commercial CTA; addresses are not displayed; privacy has its own subject',()=>{
- const business='mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry';
+ const business=f=>'mailto:info@antoniopereiraweb.co.uk?subject='+(f.startsWith('pt/') ? 'Pedido%20de%20or%C3%A7amento' : 'Business%20project%20enquiry');
  const privacy='mailto:info@antoniopereiraweb.co.uk?subject=Privacy%20enquiry';
  for(const home of ['index.html','pt/index.html']){
   const h=doc(home);
-  assert.ok(h.includes('href="'+business+'"'),home);
+  assert.ok(h.includes('href="'+business(home)+'"'),home);
   assert.doesNotMatch(cleanHtml(h),/info@antoniopereiraweb\.co\.uk|antoniopereiraweb\.co\.uk@gmail\.com/i,home);
  }
  for(const demo of ['demo/index.html','pt/demo/index.html']){
-  assert.ok(doc(demo).includes('href="'+business+'"'),demo);
+  assert.ok(doc(demo).includes('href="'+business(demo)+'"'),demo);
   assert.doesNotMatch(cleanHtml(doc(demo)),/info@antoniopereiraweb\.co\.uk|antoniopereiraweb\.co\.uk@gmail\.com/i,demo);
  }
  assert.equal(doc('privacy.html').split('href="'+privacy+'"').length-1,2);
@@ -211,8 +211,29 @@ test('One approved WhatsApp CTA per commercial page, localized, with no visible 
   const u=new URL(links[0]);
   assert.equal(u.pathname,'/447700704591',route);
   assert.deepEqual([...u.searchParams.keys()],['text'],route);
-  assert.equal(u.searchParams.get('text'),pt?'Olá, tenho uma empresa em Jersey e gostaria de falar sobre um projeto.':'Hi, I run a business in Jersey and would like to discuss a project.',route);
+  assert.equal(u.searchParams.get('text'),pt?'Olá, gostaria de falar sobre um projeto para a minha empresa.':'Hi, I’d like to discuss a project for my business.',route);
   assert.ok(h.includes(pt?'Conversar no WhatsApp':'Chat on WhatsApp'),route);
   assert.ok(!/447700704591|07700\s?704591/.test(cleanHtml(h)),route);
+ }
+});
+
+test('UK-wide enquiry scope is consistent without extending in-person coverage or enabling UK contracting',()=>{
+ const en=doc('index.html'), pt=doc('pt/index.html'), app=doc('app.js');
+ assert.match(en,/England, Scotland, Wales and Northern Ireland/);
+ assert.match(pt,/Inglaterra, Escócia, País de Gales e Irlanda do Norte/);
+ assert.match(en,/Services are remote across the UK\. In-person meetings are by appointment in Jersey only/);
+ assert.match(pt,/No Reino Unido, os serviços são prestados à distância\. As reuniões presenciais são apenas em Jersey/);
+ assert.match(en,/UK work can start only after applicable requirements have been checked/);
+ assert.match(pt,/depois de confirmados os requisitos aplicáveis/);
+ for(const f of Object.keys(pages)){
+  const h=doc(f);
+  assert.doesNotMatch(h,/Business enquiries by email, Jersey only|pedidos empresariais por email, só em Jersey|Jersey businesses only|Só para empresas em Jersey/i,f);
+  if(f.startsWith('services/')||f.startsWith('pt/servicos/')) assert.match(h,/<meta name="description" content="[^"]*(?:UK|Reino Unido)/i,f);
+ }
+ for(const h of [en,pt]){
+  const json=JSON.parse(h.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  assert.deepEqual(json['@graph'].find(x=>x['@type']==='Service').areaServed.map(x=>x.name),['Jersey','United Kingdom']);
+  const note=h.match(/data-i="heroNote">([^<]+)/)[1];
+  assert.ok(app.includes(note));
  }
 });

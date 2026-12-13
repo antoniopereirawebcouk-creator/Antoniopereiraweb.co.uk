@@ -36,8 +36,9 @@ SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
 MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
-APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Jersey%20business%20enquiry'
-APPROVED_WHATSAPP = {'en': 'https://wa.me/447700704591?text=Hi%2C%20I%20run%20a%20business%20in%20Jersey%20and%20would%20like%20to%20discuss%20a%20project.', 'pt': 'https://wa.me/447700704591?text=Ol%C3%A1%2C%20tenho%20uma%20empresa%20em%20Jersey%20e%20gostaria%20de%20falar%20sobre%20um%20projeto.'}
+APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry'
+APPROVED_ENQUIRY_MAILTO_PT = 'mailto:info@antoniopereiraweb.co.uk?subject=Pedido%20de%20or%C3%A7amento'
+APPROVED_WHATSAPP = {'en': 'https://wa.me/447700704591?text=Hi%2C%20I%E2%80%99d%20like%20to%20discuss%20a%20project%20for%20my%20business.', 'pt': 'https://wa.me/447700704591?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20sobre%20um%20projeto%20para%20a%20minha%20empresa.'}
 LEGAL_EXTERNAL = {
     "https://www.whatsapp.com/legal/privacy-policy",
     "https://policies.google.com/privacy?hl=en-GB",
@@ -195,15 +196,16 @@ def audit_page(route, doc):
         if any(tag == "meta" and "refresh" == (a.get("http-equiv") or "").lower()
                for tag, a in doc.tags):
             issues.add(("SECURITY", "META_REDIRECT"))
+    approved_email = APPROVED_ENQUIRY_MAILTO_PT if route.startswith('/pt/') else APPROVED_ENQUIRY_MAILTO
     if route in {"/", "/pt/"}:
         demo = "/demo/" if route == "/" else "/pt/demo/"
         anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
         if not {demo, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids:
             issues.add(("FUNCTION", "INSTITUTIONAL_NAV_MISSING"))
-        cta, scope = (('Contact by Email', 'from businesses in Jersey') if route == '/'
-                      else ('Contactar por e-mail', 'pedidos de empresas em Jersey'))
+        cta, scope = (('Contact by Email', 'Open to new project enquiries.') if route == '/'
+                      else ('Contactar por e-mail', 'Aceito pedidos para novos projetos.'))
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
-        if cta not in txt or scope not in txt or mail_links != [APPROVED_ENQUIRY_MAILTO]:
+        if cta not in txt or scope not in txt or mail_links != [approved_email]:
             issues.add(("FUNCTION", "INSTITUTIONAL_CTA_MISSING"))
     if route in PAGES and route not in {"/privacy.html", "/terms.html"}:
         lang = "pt" if route.startswith("/pt/") else "en"
@@ -216,7 +218,7 @@ def audit_page(route, doc):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
     if "/demo/" in route:
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
-        if mail_links != [APPROVED_ENQUIRY_MAILTO]*2 or APPROVED_ENQUIRY_MAILTO.split(":",1)[1].split("?",1)[0] in txt:
+        if mail_links != [approved_email]*2 or approved_email.split(":",1)[1].split("?",1)[0] in txt:
             issues.add(("FUNCTION", "DEMO_CONTACT_PATH_MISSING"))
         if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
             issues.add(("FUNCTION", "DEMO_SCRIPT_MISSING"))
@@ -234,7 +236,7 @@ def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
         if tag == "a" and ((route == "/privacy.html" and ref in LEGAL_EXTERNAL)
-                           or (route in {"/", "/pt/", "/demo/", "/pt/demo/"} and ref == APPROVED_ENQUIRY_MAILTO)
+                           or (route in {"/", "/pt/", "/demo/", "/pt/demo/"} and ref == (APPROVED_ENQUIRY_MAILTO_PT if route.startswith('/pt/') else APPROVED_ENQUIRY_MAILTO))
                            or (route in PAGES and route not in {"/privacy.html", "/terms.html"}
                                and ref == APPROVED_WHATSAPP["pt" if route.startswith("/pt/") else "en"])
                            or (route in GUIDES and ref in GUIDE_SOURCES)
