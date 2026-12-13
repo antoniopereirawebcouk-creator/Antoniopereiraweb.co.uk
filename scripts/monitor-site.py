@@ -218,7 +218,7 @@ def audit_page(route, doc):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
     if "/demo/" in route:
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
-        if mail_links != [APPROVED_ENQUIRY_MAILTO]*2 or approved_email.split(":",1)[1].split("?",1)[0] in txt:
+        if mail_links != [approved_email]*2 or approved_email.split(":",1)[1].split("?",1)[0] in txt:
             issues.add(("FUNCTION", "DEMO_CONTACT_PATH_MISSING"))
         if "/demo/demo.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
             issues.add(("FUNCTION", "DEMO_SCRIPT_MISSING"))
