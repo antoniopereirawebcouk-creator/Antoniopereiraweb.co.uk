@@ -51,6 +51,21 @@ LEGAL_EXTERNAL = {
     "https://portal.jerseyoic.org/make-a-complaint/",
 }
 PRICE = re.compile(r"(?:[£$€]\s*\d|\b(?:GBP|EUR|USD)\s*\d|\d[\d.,]*\s*(?:GBP|EUR|USD)\b)", re.I)
+# Exact approved enquiry-only sections; mirrored by institutional-quality.test.mjs.
+APPROVED_OFFER_SECTIONS = {
+    "/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+        <h2 id="fixed-offers-heading">Fixed-price website fixes</h2>
+        <p><strong>£125 · Mobile Enquiry Fix</strong><br>Fix the path from one page to your existing quote or contact option. For fixes scoped to two hours or less, with mobile and desktop tests and before-and-after evidence.</p>
+        <p><strong>£150 · Local SEO Fix</strong><br>Improve one service page’s title, meta description, internal links and basic indexing issues, as needed. No search ranking guarantees.</p>
+        <p>Enquiries welcome from Jersey and the UK. Scope and payment terms agreed in writing before work starts.</p>
+      </section>""",
+    "/pt/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+        <h2 id="fixed-offers-heading">Correções de website a preço fixo</h2>
+        <p><strong>£125 · Corrigir pedidos de orçamento no telemóvel</strong><br>Corrijo o percurso de uma página até à opção de orçamento ou contacto existente. Para correções de até duas horas, com testes em telemóvel e computador e prova do antes e depois.</p>
+        <p><strong>£150 · Correção de SEO local</strong><br>Melhoro o título, a descrição e as ligações internas de uma página de serviço e corrijo problemas básicos de indexação, conforme o diagnóstico. Sem garantias de posição nas pesquisas.</p>
+        <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
+      </section>""",
+}
 POSTCODE = re.compile(r"\bJE[1-5]\s*\d[A-Z]{2}\b", re.I)
 SLOW = 4.5
 TIMEOUT = 18
@@ -89,7 +104,8 @@ class Document(HTMLParser):
 
 def parse(body):
     d = Document()
-    d.feed(body.decode("utf-8"))
+    d.source = body.decode("utf-8")
+    d.feed(d.source)
     return d
 
 
@@ -154,6 +170,20 @@ def timed(get, route, sleep=time.sleep):
     return first, slow
 
 
+def has_unapproved_price(route, doc, visible_text):
+    approved = APPROVED_OFFER_SECTIONS.get(route)
+    if not approved:
+        return bool(PRICE.search(visible_text))
+    parts = doc.source.split(approved)
+    if len(parts) != 2:
+        return bool(PRICE.search(visible_text))
+    # Never exempt navigation or other checks, which inspect the original document.
+    # Neutralise only the two currency signs in this exact section for the price check.
+    price_doc = Document()
+    price_doc.feed(parts[0] + approved.replace("£", "") + parts[1])
+    return bool(PRICE.search(" ".join(" ".join(price_doc.text).split())))
+
+
 def audit_page(route, doc):
     issues = set()
     txt = " ".join(" ".join(doc.text).split())
@@ -177,7 +207,7 @@ def audit_page(route, doc):
         issues.add(("SEO", "CANONICAL_OR_DESCRIPTION"))
     if any("noindex" in s.lower() for s in meta.get("robots", []) + meta.get("googlebot", [])):
         issues.add(("SEO", "NOINDEX"))
-    if PRICE.search(txt) or any(tag == "a" and ref in {"#pricing", "/#pricing", "/pt/#pricing"}
+    if has_unapproved_price(route, doc, txt) or any(tag == "a" and ref in {"#pricing", "/#pricing", "/pt/#pricing"}
                                 for tag, _, ref in doc.refs):
         issues.add(("SECURITY", "PRICE_OR_LEGACY_NAV"))
     if POSTCODE.search(txt):
