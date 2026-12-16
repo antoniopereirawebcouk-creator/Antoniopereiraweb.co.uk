@@ -53,10 +53,45 @@ test('All nested HTML, XML, same-domain references and fragments resolve',()=>{
  input.set('sitemap.xml',parseXml(doc('sitemap.xml'),'sitemap.xml'));
  console.log('Checked',input.size,'HTML/XML documents and',validateInternalReferences(root,input),'references');
 });
-test('No forms, on-site data capture, administrative bridges or public prices; only the exact approved enquiry links on home and demo pages',()=>{
+// Only the exact two approved enquiry-only offers are exempt, and only on the two homepages.
+const approvedOfferSections = new Map([
+ ['index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+        <h2 id="fixed-offers-heading">Fixed-price website fixes</h2>
+        <p><strong>£125 · Mobile Enquiry Fix</strong><br>Fix the path from one page to your existing quote or contact option. For fixes scoped to two hours or less, with mobile and desktop tests and before-and-after evidence.</p>
+        <p><strong>£150 · Local SEO Fix</strong><br>Improve one service page’s title, meta description, internal links and basic indexing issues, as needed. No search ranking guarantees.</p>
+        <p>Enquiries welcome from Jersey and the UK. Scope and payment terms agreed in writing before work starts.</p>
+      </section>`],
+ ['pt/index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+        <h2 id="fixed-offers-heading">Correções de website a preço fixo</h2>
+        <p><strong>£125 · Corrigir pedidos de orçamento no telemóvel</strong><br>Corrijo o percurso de uma página até à opção de orçamento ou contacto existente. Para correções de até duas horas, com testes em telemóvel e computador e prova do antes e depois.</p>
+        <p><strong>£150 · Correção de SEO local</strong><br>Melhoro o título, a descrição e as ligações internas de uma página de serviço e corrijo problemas básicos de indexação, conforme o diagnóstico. Sem garantias de posição nas pesquisas.</p>
+        <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
+      </section>`],
+]);
+const publicPrice=/(?:£|€|\$)\s*\d|\bGBP\s*\d/i;
+function checkApprovedPublicPrices(f, html) {
+ const approved = approvedOfferSections.get(f);
+ if (approved) {
+  const chunks = html.split(approved);
+  assert.equal(chunks.length, 2, f + ': expected one exact approved offer section');
+  html = chunks.join(' ');
+ }
+ assert.doesNotMatch(cleanHtml(html), publicPrice, f);
+}
+test('Public price policy rejects altered offers and prices outside the exact bilingual homepage exception',()=>{
+ for(const [f, block] of approvedOfferSections){
+  assert.doesNotThrow(()=>checkApprovedPublicPrices(f, block));
+  assert.throws(()=>checkApprovedPublicPrices(f, block.replace('£125','£150')));
+  assert.throws(()=>checkApprovedPublicPrices(f, block.replace('</section>','<p>£175</p></section>')));
+  assert.throws(()=>checkApprovedPublicPrices(f, block+'<p>GBP 175</p>'));
+  assert.throws(()=>checkApprovedPublicPrices(f, block+block));
+  assert.throws(()=>checkApprovedPublicPrices('demo/index.html', block));
+ }
+});
+test('No forms, on-site data capture, administrative bridges or unapproved public prices; only the exact approved enquiry links on home and demo pages',()=>{
  for(const f of Object.keys(pages)) {
   assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
-  assert.doesNotMatch(cleanHtml(doc(f)),/(?:£|€|\$)\s*\d|\bGBP\s*\d/i,f);
+  checkApprovedPublicPrices(f,doc(f));
   if(!['privacy.html','terms.html'].includes(f)) {
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
    const exact='mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry';
