@@ -41,6 +41,23 @@ class MonitorTests(unittest.TestCase):
         doc = M["parse"](b'<span id="pricing"></span><p>There are no public prices.</p>')
         self.assertNotIn(("SECURITY", "PRICE_OR_LEGACY_NAV"), M["audit_page"]("/", doc))
 
+    def test_exact_homepage_offer_exception_is_narrow(self):
+        audit = M["audit_page"]
+        fail = ("SECURITY", "PRICE_OR_LEGACY_NAV")
+        sections = M["APPROVED_OFFER_SECTIONS"]
+        for route, block in sections.items():
+            home = Path(__file__).resolve().parents[1] / route.strip("/") / "index.html"
+            source = home.read_bytes()
+            self.assertIn(block.encode(), source)
+            self.assertNotIn(fail, audit(route, M["parse"](source)))
+            for changed in (block+block, block.replace("£125", "£150"),
+                            block.replace("</section>", "<p>£175</p></section>"),
+                            block+"<p>175 GBP</p>", block+'<a href="#pricing">Legacy pricing</a>'):
+                self.assertIn(fail, audit(route, M["parse"](changed.encode())))
+            other_home = "/pt/" if route == "/" else "/"
+            for other in (other_home, "/demo/"):
+                self.assertIn(fail, audit(other, M["parse"](block.encode())))
+
     def test_missing_policy_registration_fails(self):
         doc = M["parse"](b'<p>Antonio Pereira</p>')
         self.assertIn(("LEGAL", "PRIVACY_IDENTITY_OR_BILINGUAL_MISSING"), M["audit_page"]("/privacy.html", doc))
