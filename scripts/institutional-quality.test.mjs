@@ -68,6 +68,9 @@ const approvedOfferSections = new Map([
         <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
       </section>`],
 ]);
+// 24 Dec 2026: the owner approved this precise English home search description.
+const approvedEnHomeDescription="Jersey-based digital consultant for websites, local SEO, Google Maps and automation across the UK. Mobile enquiry fixes £125; local SEO fixes £150. Enquiries welcome.";
+const approvedEnHomeTitle="Web Design, SEO &amp; AI Consultant Jersey | Antonio Pereira";
 const publicPrice=/(?:£|€|\$)\s*\d|\bGBP\s*\d/i;
 function checkApprovedPublicPrices(f, html) {
  const approved = approvedOfferSections.get(f);
@@ -102,7 +105,12 @@ test('No forms, on-site data capture, administrative bridges or unapproved publi
   }
  }
  for(const f of ['app.js','demo/demo.js']) {
-  assert.doesNotMatch(doc(f),/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|CookieStore)\b|[\xA3\x80]\s*[0-9]/i,f);
+  const js=doc(f);
+  // The only approved price-bearing JavaScript is the exact EN home meta string.
+  const approved=f==='app.js' ? '"meta":'+JSON.stringify(approvedEnHomeDescription) : '';
+  if(approved) assert.equal(js.split(approved).length,2,f);
+  const guarded=approved ? js.replace(approved,'') : js;
+  assert.doesNotMatch(guarded,/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|CookieStore)\b|[\xA3\x80]\s*[0-9]/i,f);
  }
 });
 test('Private identity not exposed; privacy states real hosting logs and JOIC',()=>{
@@ -170,7 +178,10 @@ test('Institutional home metadata, local icons, social image and structured data
   assert.ok(title && desc);
   assert.ok(html.includes('property="og:title" content="'+title+'"'));
   assert.ok(html.includes('property="og:description" content="'+desc+'"'));
-  assert.doesNotMatch(title+desc,/Google Business Profile Optimisation|[£€$]\s*[0-9]/);
+  if(f==='index.html') {
+   assert.equal(title,approvedEnHomeTitle);
+   assert.equal(desc,approvedEnHomeDescription);
+  } else assert.doesNotMatch(title+desc,/Google Business Profile Optimisation|[£€$]\s*[0-9]/);
   for(const file of ['/favicon.ico','/favicon.svg','/apple-touch-icon.png','/site.webmanifest','/android-chrome-192x192.png']) assert.ok(html.includes('href="'+file),file);
   assert.match(html,/property="og:site_name" content="Antonio Pereira"/);
   assert.ok(html.includes('property="og:image" content="'+site+'/media/apw-social-card.png"'));
@@ -217,6 +228,10 @@ test('All 26 canonical pages expose a route to Jersey and UK business enquiries'
   } else {
    const target=route.startsWith('/pt/')?'/pt/#contact':'/#contact';
    assert.equal(h.split('href="'+target+'"').length-1,1,route);
+    if(['/services/ai-consultant-jersey/','/services/business-automation-jersey/'].includes(route)) {
+     assert.ok(h.indexOf('href="'+target+'"')<h.indexOf('<div class="hub-grid">'),route+' early contact');
+     assert.match(h,/<a class="button primary" href="\/#contact">Contact by Email<\/a>/);
+    }
   }
  }
 });
@@ -283,5 +298,14 @@ test('Service demo copy distinguishes a fictional workflow from open project enq
   const paragraph=h.match(/<section class="hub-discovery"><div><h2>[^<]+<\/h2><p>([^<]+)/)?.[1];
   assert.ok(paragraph,f);
   assert.match(paragraph,f.startsWith('pt/')?/demonstração usa dados fictícios e não faz marcações nem envia pedidos.*orçamento em Jersey ou no Reino Unido/:/demo uses fictional data and does not book appointments or send enquiries.*project quote in Jersey or the UK/,f);
+ }
+});
+
+// The approved 24 Dec EN service search snippets must remain exact.
+test('Approved English service metadata and early buyer enquiry',()=>{
+ for(const [f,title,description] of [["services/ai-consultant-jersey/index.html","AI Consultant Jersey for Small Businesses | Antonio Pereira","Reduce repetitive enquiries, draft replies and improve workflows with a practical AI pilot. Jersey-based, serving UK businesses. Request a project quote."],["services/business-automation-jersey/index.html","Business Automation Jersey for SMEs | Antonio Pereira","Reduce missed follow-ups and repetitive admin with practical workflow automation. Jersey-based, available remotely across the UK. Request a project quote."]]) {
+  const html=doc(f);
+  assert.ok(html.includes('<title>'+title+'</title>'),f);
+  assert.ok(html.includes('<meta name="description" content="'+description+'">'),f);
  }
 });
