@@ -72,12 +72,20 @@ const approvedOfferSections = new Map([
         <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
       </section>`],
 ]);
+const approvedSampleParagraphs = new Map([
+ ['guides/holiday-let-cleaning-handover-checklist/index.html', "<p>The checklist above is free. Cleaning Visit Close-Out is the full internal business-use template for recording exceptions, agreed extras, ownership and follow-up, priced at £4.99 per company. Request a free sample for your business before deciding whether to purchase. This page does not sell or take payment.</p>"],
+ ['pt/guias/checklist-entrega-limpeza-alojamento/index.html', "<p>A checklist acima é gratuita. Cleaning Visit Close-Out é o modelo integral de utilização interna empresarial para registar exceções, extras, responsáveis e seguimento, por £4,99 por empresa. Pede uma amostra gratuita para a tua empresa antes de decidir comprar. Esta página não realiza vendas nem recebe pagamentos.</p>"],
+]);
+const approvedSampleMailto = new Map([
+ ['guides/holiday-let-cleaning-handover-checklist/index.html', 'mailto:info@antoniopereiraweb.co.uk?subject=Cleaning%20Visit%20Close-Out%20%E2%80%94%20checklist%20sample%20%28EN%29'],
+ ['pt/guias/checklist-entrega-limpeza-alojamento/index.html', 'mailto:info@antoniopereiraweb.co.uk?subject=Cleaning%20Visit%20Close-Out%20%E2%80%94%20checklist%20sample%20%28PT%29'],
+]);
 // 24 Dec 2026: the owner approved this precise English home search description.
 const approvedEnHomeDescription="Jersey-based digital consultant for websites, local SEO, Google Maps and automation across the UK. Mobile enquiry fixes £125; local SEO fixes £150. Enquiries welcome.";
 const approvedEnHomeTitle="Web Design, SEO &amp; AI Consultant Jersey | Antonio Pereira";
 const publicPrice=/(?:£|€|\$)\s*\d|\bGBP\s*\d/i;
 function checkApprovedPublicPrices(f, html) {
- const approved = approvedOfferSections.get(f);
+ const approved = approvedOfferSections.get(f) || approvedSampleParagraphs.get(f);
  if (approved) {
   const chunks = html.split(approved);
   assert.equal(chunks.length, 2, f + ': expected one exact approved offer section');
@@ -95,7 +103,18 @@ test('Public price policy rejects altered offers and prices outside the exact bi
   assert.throws(()=>checkApprovedPublicPrices('demo/index.html', block));
  }
 });
-test('No forms, on-site data capture, administrative bridges or unapproved public prices; only the exact approved enquiry links on home and demo pages',()=>{
+test('Sample price exception applies only to the exact approved paragraph on its own guide',()=>{
+ for(const [f,block] of approvedSampleParagraphs){
+  assert.doesNotThrow(()=>checkApprovedPublicPrices(f,block));
+  assert.throws(()=>checkApprovedPublicPrices(f,block.replace(/£4[.,]99/,'£6.99')));
+  assert.throws(()=>checkApprovedPublicPrices(f,block+block));
+  assert.throws(()=>checkApprovedPublicPrices(f,block+'<p>GBP 175</p>'));
+  const other=[...approvedSampleParagraphs.keys()].find(x=>x!==f);
+  assert.throws(()=>checkApprovedPublicPrices(other,block));
+  assert.throws(()=>checkApprovedPublicPrices('demo/index.html',block));
+ }
+});
+test('No forms, on-site data capture, administrative bridges or unapproved public prices; only exact approved enquiry links',()=>{
  for(const f of Object.keys(pages)) {
   assert.doesNotMatch(doc(f),/<(?:form|input|textarea|select|iframe|object|embed)\b|href=["'](?:https?:\/\/)?(?:checkout\.stripe)|href=["'][^"']*(?:\/api\/|\/desk\/|\/oauth\/)/i,f);
   checkApprovedPublicPrices(f,doc(f));
@@ -103,7 +122,7 @@ test('No forms, on-site data capture, administrative bridges or unapproved publi
    const mail=[...doc(f).matchAll(/href=["'](mailto:[^"']+)["']/gi)].map(m=>m[1]);
    const exact='mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry';
    const count=['index.html','pt/index.html'].includes(f)?1:['demo/index.html','pt/demo/index.html'].includes(f)?2:0;
-   assert.deepEqual(mail,Array(count).fill(f.startsWith('pt/') ? 'mailto:info@antoniopereiraweb.co.uk?subject=Pedido%20de%20or%C3%A7amento' : exact),f);
+   assert.deepEqual(mail,approvedSampleMailto.has(f) ? [approvedSampleMailto.get(f)] : Array(count).fill(f.startsWith('pt/') ? 'mailto:info@antoniopereiraweb.co.uk?subject=Pedido%20de%20or%C3%A7amento' : exact),f);
    assert.match(doc(f),/connect-src 'none'/);
    assert.match(doc(f),/form-action 'none'/);
   }
