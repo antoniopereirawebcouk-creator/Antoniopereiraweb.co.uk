@@ -14,7 +14,8 @@ from html.parser import HTMLParser
 ORIGIN = "https://antoniopereiraweb.co.uk"
 GUIDE_PAIRS = (("/guides/", "/pt/guias/"),
                ("/guides/google-maps-jersey-uk/", "/pt/guias/google-maps-jersey-reino-unido/"),
-               ("/guides/get-more-customers-from-google/", "/pt/guias/conseguir-clientes-atraves-do-google/"))
+               ("/guides/get-more-customers-from-google/", "/pt/guias/conseguir-clientes-atraves-do-google/"),
+               ("/guides/holiday-let-cleaning-handover-checklist/", "/pt/guias/checklist-entrega-limpeza-alojamento/"))
 GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
 SERVICE_PAIRS = (('/services/', '/pt/servicos/'), ('/services/web-design-jersey/', '/pt/servicos/criacao-websites-jersey/'), ('/services/seo-services-jersey/', '/pt/servicos/servicos-seo-jersey/'), ('/services/ai-consultant-jersey/', '/pt/servicos/consultoria-ia-jersey/'), ('/services/business-automation-jersey/', '/pt/servicos/automacao-empresarial-jersey/'), ('/services/google-maps-optimisation-jersey/', '/pt/servicos/otimizacao-google-maps-jersey/'), ('/services/crm-systems-jersey/', '/pt/servicos/sistemas-crm-jersey/'))
 SERVICES = tuple(route for pair in SERVICE_PAIRS for route in pair)
@@ -27,7 +28,7 @@ GUIDE_SOURCES = {
     for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
 } | {"https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
      "https://support.google.com/webmasters/answer/7576553"}
-ASSETS = ("/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+ASSETS = ("/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
