@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Virtual garage receptionist demo | Antonio Pereira</title>
+<meta name="description" content="Try a fictional garage reception workflow with simulated service enquiries, diary slots and optional local English voice playback. No real calls or bookings.">
+<link rel="canonical" href="https://antoniopereiraweb.co.uk/voice-agent-demo/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/voice-agent-demo/receptionist.css">
+<script defer src="/voice-agent-demo/receptionist.js"></script>
+</head>
+<body class="receptionist">
+<a class="skip" href="#main">Skip to demo</a>
+<header class="receptionist-header"><a class="brand" href="/"><img class="brand-mark" src="/apw-mark.svg" width="40" height="40" alt="">Antonio Pereira</a><a href="/services/business-automation-jersey/">Business automation</a></header>
+<main id="main" class="receptionist-main">
+<div class="intro"><p class="eyebrow">INTERACTIVE DEMONSTRATION · ENGLISH</p><h1>Every enquiry has a next step.</h1><p>Explore how a virtual receptionist could answer FAQs and assist with routine service scheduling for a fictional garage.</p></div>
+<div class="notice"><strong>Simulation only.</strong> This is a scripted prototype, not a live AI or telephone service. No actual calls, no microphone access, no real appointments, no external calendar and no personal details are collected. The examples reset when you reload.</div>
+<noscript><p>Enable JavaScript to try the simulated reception flow. No real calls or bookings can be made.</p></noscript>
+<div class="experience">
+<section class="reception-card" aria-labelledby="reception-title">
+<div class="reception-top"><div class="avatar" aria-hidden="true">A</div><div><span class="eyebrow">VIRTUAL RECEPTIONIST</span><h2 id="reception-title">Alex · Example Auto Workshop</h2><p>Fictional garage · simulated call</p></div></div>
+<div class="dialogue"><div class="call-bubble"><span>EXAMPLE CALLER</span><p id="caller">New simulated call</p></div><div class="reply-bubble" role="status" aria-live="polite"><span>RECEPTIONIST</span><p id="response">Hello, this is Alex. How can I help?</p></div></div>
+<div class="audio-controls"><button class="listen" data-action="listen" type="button">▶ Listen to reply</button><p id="audio-status" role="status">Text mode · optional on-device speech only.</p></div>
+<div class="scenario"><h3>Choose what the imaginary caller says</h3><div class="choice-grid">
+<button type="button" data-action="hours">Opening hours</button><button type="button" data-action="services">Services offered</button><button type="button" data-action="book">Book a routine service</button><button type="button" data-action="other">Specialist quote / human handoff</button><button type="button" data-action="emergency">Urgent safety issue</button><button class="muted-button" type="button" data-action="reset">Start again</button></div></div>
+</section>
+<aside class="diary-card" aria-labelledby="diary-title"><p class="eyebrow">EXAMPLE DIARY</p><h2 id="diary-title">Service availability</h2><p>Both slots use invented days and times, unrelated to any real calendar.</p>
+<div id="availability" hidden><div class="slot-grid"><button data-action="day-a" type="button"><b>Day A</b><span>10 am</span></button><button data-action="day-b" type="button"><b>Day B</b><span>2 pm</span></button></div></div>
+<div class="booking-status" id="booking-status" role="status">No simulated booking</div>
+<div class="diary-actions"><button data-action="confirm" type="button" disabled>Confirm simulation</button><button data-action="cancel" type="button">Clear reservation</button></div><p class="footnote">Only after a caller chooses and confirms a slot does the imaginary diary show confirmation. Nothing is submitted or saved.</p></aside>
+</div>
+<section class="buyer-card"><p class="eyebrow">FOR BUSINESSES</p><h2>Would this workflow help your workshop?</h2><p>I welcome project enquiries from garage owners in Jersey and across the UK. A live receptionist would require an agreed telephone provider, calendar integration, privacy assessment and confirmed costs before activation.</p><div class="buyer-actions"><a class="button primary" href="/#contact">Contact by Email</a><a class="apw-whatsapp-button" href="https://wa.me/447700704591?text=Hi%2C%20I%E2%80%99d%20like%20to%20discuss%20a%20project%20for%20my%20business." rel="noreferrer">Chat on WhatsApp</a></div></section>
+</main>
+<footer class="receptionist-footer"><a href="/demo/">Other workflows</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
+</body>
+</html>
