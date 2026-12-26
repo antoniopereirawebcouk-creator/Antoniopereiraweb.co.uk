@@ -7,14 +7,27 @@ M = runpy.run_path(str(Path(__file__).with_name("monitor-site.py")))
 
 class MonitorTests(unittest.TestCase):
     def test_public_routes_are_fixed(self):
-        self.assertEqual(len(M["PAGES"]), 28)
+        self.assertEqual(len(M["PAGES"]), 29)
         self.assertEqual(len(M["GUIDES"]), 8)
         self.assertEqual(len(M["SERVICES"]), 14)
         self.assertIn("/services/seo-services-jersey/", M["PAGES"])
         self.assertIn("/pt/servicos/servicos-seo-jersey/", M["PAGES"])
-        self.assertEqual(len(set(M["PAGES"])), 28)
+        self.assertEqual(len(set(M["PAGES"])), 29)
         for route in M["PAGES"]:
             self.assertNotRegex(route, r"admin|api|oauth")
+
+    def test_voice_demo_route_and_safeguards(self):
+        route = "/voice-agent-demo/"
+        self.assertIn(route, M["PAGES"])
+        for asset in ("receptionist.js", "receptionist.css"):
+            self.assertIn(route + asset, M["ASSETS"])
+        page = Path(__file__).resolve().parents[1] / "voice-agent-demo" / "index.html"
+        content = page.read_bytes()
+        self.assertEqual(M["audit_page"](route, M["parse"](content)), set())
+        damaged = content.replace(b"connect-src 'none'", b"connect-src *")
+        self.assertIn(("SECURITY", "CSP_REGRESSION"), M["audit_page"](route, M["parse"](damaged)))
+        damaged = content.replace(b"No actual calls", b"Actual calls")
+        self.assertIn(("FUNCTION", "VOICE_DEMO_DISCLAIMER_MISSING"), M["audit_page"](route, M["parse"](damaged)))
 
     def test_transient_retry_does_not_alert(self):
         outcomes = iter([M["Fault"]("TIMEOUT"), (b"ok", 0.1)])
