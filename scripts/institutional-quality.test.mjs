@@ -1,3 +1,4 @@
+import './cleaning-closeout.test.mjs';
 import './premium-deep-links.test.mjs';
 import './premium-home.test.mjs';
 import assert from 'node:assert/strict';
@@ -14,9 +15,10 @@ const pages={'index.html':'/','pt/index.html':'/pt/','demo/index.html':'/demo/',
 Object.assign(pages, {'guides/google-maps-jersey-uk/index.html':'/guides/google-maps-jersey-uk/','pt/guias/google-maps-jersey-reino-unido/index.html':'/pt/guias/google-maps-jersey-reino-unido/','guides/get-more-customers-from-google/index.html':'/guides/get-more-customers-from-google/','pt/guias/conseguir-clientes-atraves-do-google/index.html':'/pt/guias/conseguir-clientes-atraves-do-google/'});
 Object.assign(pages, {'guides/index.html':'/guides/','pt/guias/index.html':'/pt/guias/'});
 Object.assign(pages, {"services/index.html": "/services/", "pt/servicos/index.html": "/pt/servicos/", "services/web-design-jersey/index.html": "/services/web-design-jersey/", "pt/servicos/criacao-websites-jersey/index.html": "/pt/servicos/criacao-websites-jersey/", "services/seo-services-jersey/index.html": "/services/seo-services-jersey/", "pt/servicos/servicos-seo-jersey/index.html": "/pt/servicos/servicos-seo-jersey/", "services/ai-consultant-jersey/index.html": "/services/ai-consultant-jersey/", "pt/servicos/consultoria-ia-jersey/index.html": "/pt/servicos/consultoria-ia-jersey/", "services/business-automation-jersey/index.html": "/services/business-automation-jersey/", "pt/servicos/automacao-empresarial-jersey/index.html": "/pt/servicos/automacao-empresarial-jersey/", "services/google-maps-optimisation-jersey/index.html": "/services/google-maps-optimisation-jersey/", "pt/servicos/otimizacao-google-maps-jersey/index.html": "/pt/servicos/otimizacao-google-maps-jersey/", "services/crm-systems-jersey/index.html": "/services/crm-systems-jersey/", "pt/servicos/sistemas-crm-jersey/index.html": "/pt/servicos/sistemas-crm-jersey/"});
+Object.assign(pages, {'guides/holiday-let-cleaning-handover-checklist/index.html':'/guides/holiday-let-cleaning-handover-checklist/','pt/guias/checklist-entrega-limpeza-alojamento/index.html':'/pt/guias/checklist-entrega-limpeza-alojamento/'});
 const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
-const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
+const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','guides/close-out-checklist.js','guides/close-out-checklist.css','demo/demo.js','demo/demo.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
 const portfolioAssets = ['cleaning','construction','garage'].flatMap(sector => ['', '-pt'].map(suffix => `assets/portfolio/${sector}${suffix}.webp`));
 staticFiles.push(...portfolioAssets);
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
@@ -207,9 +209,9 @@ test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
  }
 });
 
-test('All 26 canonical pages expose a route to Jersey and UK business enquiries',()=>{
+test('All 28 canonical pages expose a route to Jersey and UK business enquiries',()=>{
  const address='info@antoniopereiraweb.co.uk';
-  assert.equal(Object.keys(pages).length,26);
+  assert.equal(Object.keys(pages).length,28);
  for (const [f,route] of Object.entries(pages)) {
   const email='mailto:'+address+'?subject='+(route.startsWith('/pt/') ? 'Pedido%20de%20or%C3%A7amento' : 'Business%20project%20enquiry');
   const h=doc(f);

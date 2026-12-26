@@ -1,0 +1,10 @@
+.checklist {display:grid;gap:.75rem;max-width:45rem;margin:1.5rem 0;}
+.checklist button {display:flex;align-items:flex-start;gap:.85rem;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #bbc5d1;border-radius:.75rem;min-height:3.5rem;padding:.95rem 1rem;cursor:pointer;}
+.checklist button::before {content:"";flex:0 0 1.25rem;height:1.25rem;border:2px solid #47617c;border-radius:.25rem;margin-top:.13rem;}
+.checklist button[aria-pressed="true"] {background:#eaf5ed;border-color:#28603e;color:#17452d;}
+.checklist button[aria-pressed="true"]::before {content:"✓";background:#28603e;color:#fff;text-align:center;line-height:1.2rem;}
+.checklist button:focus-visible,.check-reset:focus-visible {outline:3px solid #1b659c;outline-offset:3px;}
+.check-summary {display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0;color:#102641;font-weight:700;}
+.check-reset {font:inherit;background:#fff;border:1px solid #47617c;border-radius:.5rem;color:#102641;cursor:pointer;padding:.6rem 1rem;}
+.checklist button:hover {border-color:#102641;}
+@media print {.check-reset,.hub-discovery,.masthead,footer {display:none;} .checklist button{break-inside:avoid;} }
