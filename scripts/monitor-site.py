@@ -67,6 +67,14 @@ APPROVED_OFFER_SECTIONS = {
         <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
       </section>""",
 }
+APPROVED_SAMPLE_PARAGRAPHS = {
+    "/guides/holiday-let-cleaning-handover-checklist/": "<p>The checklist above is free. Cleaning Visit Close-Out is the full internal business-use template for recording exceptions, agreed extras, ownership and follow-up, priced at £4.99 per company. Request a free sample for your business before deciding whether to purchase. This page does not sell or take payment.</p>",
+    "/pt/guias/checklist-entrega-limpeza-alojamento/": "<p>A checklist acima é gratuita. Cleaning Visit Close-Out é o modelo integral de utilização interna empresarial para registar exceções, extras, responsáveis e seguimento, por £4,99 por empresa. Pede uma amostra gratuita para a tua empresa antes de decidir comprar. Esta página não realiza vendas nem recebe pagamentos.</p>"
+}
+APPROVED_SAMPLE_MAILTO = {
+    "/guides/holiday-let-cleaning-handover-checklist/": "mailto:info@antoniopereiraweb.co.uk?subject=Cleaning%20Visit%20Close-Out%20%E2%80%94%20checklist%20sample%20%28EN%29",
+    "/pt/guias/checklist-entrega-limpeza-alojamento/": "mailto:info@antoniopereiraweb.co.uk?subject=Cleaning%20Visit%20Close-Out%20%E2%80%94%20checklist%20sample%20%28PT%29"
+}
 POSTCODE = re.compile(r"\bJE[1-5]\s*\d[A-Z]{2}\b", re.I)
 SLOW = 4.5
 TIMEOUT = 18
@@ -172,7 +180,7 @@ def timed(get, route, sleep=time.sleep):
 
 
 def has_unapproved_price(route, doc, visible_text):
-    approved = APPROVED_OFFER_SECTIONS.get(route)
+    approved = APPROVED_OFFER_SECTIONS.get(route) or APPROVED_SAMPLE_PARAGRAPHS.get(route)
     if not approved:
         return bool(PRICE.search(visible_text))
     parts = doc.source.split(approved)
@@ -248,6 +256,11 @@ def audit_page(route, doc):
         contact = "/pt/#contact" if route.startswith("/pt/") else "/#contact"
         if not any(tag == "a" and ref == contact for tag, _, ref in doc.refs):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
+    if route in APPROVED_SAMPLE_MAILTO:
+        mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
+        if (mail_links != [APPROVED_SAMPLE_MAILTO[route]] or doc.source.count(APPROVED_SAMPLE_PARAGRAPHS[route]) != 1
+                or "info@antoniopereiraweb.co.uk" in txt):
+            issues.add(("FUNCTION", "SAMPLE_CONTACT_PATH_MISSING"))
     if route == "/voice-agent-demo/":
         if "/voice-agent-demo/receptionist.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
             issues.add(("FUNCTION", "VOICE_DEMO_SCRIPT_MISSING"))
@@ -276,6 +289,7 @@ def audit_links(route, doc, docs):
                            or (route in {"/", "/pt/", "/demo/", "/pt/demo/"} and ref == (APPROVED_ENQUIRY_MAILTO_PT if route.startswith('/pt/') else APPROVED_ENQUIRY_MAILTO))
                            or (route in PAGES and route not in {"/privacy.html", "/terms.html"}
                                and ref == APPROVED_WHATSAPP["pt" if route.startswith("/pt/") else "en"])
+                           or (route in APPROVED_SAMPLE_MAILTO and ref == APPROVED_SAMPLE_MAILTO[route])
                            or (route in GUIDES and ref in GUIDE_SOURCES)
                            or (route in SERVICES and ref == "https://support.google.com/business/answer/7091?hl=en")):
             continue
