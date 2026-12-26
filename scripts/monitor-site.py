@@ -19,7 +19,7 @@ GUIDE_PAIRS = (("/guides/", "/pt/guias/"),
 GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
 SERVICE_PAIRS = (('/services/', '/pt/servicos/'), ('/services/web-design-jersey/', '/pt/servicos/criacao-websites-jersey/'), ('/services/seo-services-jersey/', '/pt/servicos/servicos-seo-jersey/'), ('/services/ai-consultant-jersey/', '/pt/servicos/consultoria-ia-jersey/'), ('/services/business-automation-jersey/', '/pt/servicos/automacao-empresarial-jersey/'), ('/services/google-maps-optimisation-jersey/', '/pt/servicos/otimizacao-google-maps-jersey/'), ('/services/crm-systems-jersey/', '/pt/servicos/sistemas-crm-jersey/'))
 SERVICES = tuple(route for pair in SERVICE_PAIRS for route in pair)
-PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", *GUIDES, *SERVICES)
+PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", "/voice-agent-demo/", *GUIDES, *SERVICES)
 PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
          "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
 PAIRS.update({route: pair for pair in (*GUIDE_PAIRS, *SERVICE_PAIRS) for route in pair})
@@ -28,7 +28,7 @@ GUIDE_SOURCES = {
     for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
 } | {"https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
      "https://support.google.com/webmasters/answer/7576553"}
-ASSETS = ("/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+ASSETS = ("/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
@@ -217,6 +217,7 @@ def audit_page(route, doc):
         en, pt = PAIRS[route]
         if alt != {"en": [ORIGIN+en], "pt": [ORIGIN+pt], "x-default": [ORIGIN+en]}:
             issues.add(("SEO", "BILINGUAL_ALTERNATES"))
+    if route in PAIRS or route == "/voice-agent-demo/":
         policies = meta.get("content-security-policy", [])
         script_policy = "script-src 'none'" if route in SERVICES else "script-src 'self'"
         required = {"default-src 'self'", script_policy, "connect-src 'none'",
@@ -243,10 +244,15 @@ def audit_page(route, doc):
         wa_links = [ref for tag, _, ref in doc.refs if tag == "a" and urllib.parse.urlsplit(ref).netloc.lower()=="wa.me"]
         if wa_links != [APPROVED_WHATSAPP[lang]]:
             issues.add(("FUNCTION", "APPROVED_WHATSAPP_PATH_MISSING"))
-    if route in (*GUIDES, *SERVICES):
+    if route in (*GUIDES, *SERVICES, "/voice-agent-demo/"):
         contact = "/pt/#contact" if route.startswith("/pt/") else "/#contact"
         if not any(tag == "a" and ref == contact for tag, _, ref in doc.refs):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
+    if route == "/voice-agent-demo/":
+        if "/voice-agent-demo/receptionist.js" not in {r for tag, _, r in doc.refs if tag == "script"}:
+            issues.add(("FUNCTION", "VOICE_DEMO_SCRIPT_MISSING"))
+        if not all(word in txt.lower() for word in ("fictional", "no actual calls", "no real appointments", "no microphone access")):
+            issues.add(("FUNCTION", "VOICE_DEMO_DISCLAIMER_MISSING"))
     if "/demo/" in route:
         mail_links = [ref for tag, _, ref in doc.refs if tag == "a" and ref.lower().startswith("mailto:")]
         if mail_links != [approved_email]*2 or approved_email.split(":",1)[1].split("?",1)[0] in txt:
