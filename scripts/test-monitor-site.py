@@ -71,6 +71,28 @@ class MonitorTests(unittest.TestCase):
             for other in (other_home, "/demo/"):
                 self.assertIn(fail, audit(other, M["parse"](block.encode())))
 
+    def test_sample_contact_and_price_exceptions_are_narrow(self):
+        root = Path(__file__).resolve().parents[1]
+        price_fail = ("SECURITY", "PRICE_OR_LEGACY_NAV")
+        nav_fail = ("SECURITY", "UNAPPROVED_NAVIGATION_TARGET")
+        contact_fail = ("FUNCTION", "SAMPLE_CONTACT_PATH_MISSING")
+        for route, block in M["APPROVED_SAMPLE_PARAGRAPHS"].items():
+            ref = M["APPROVED_SAMPLE_MAILTO"][route]
+            source = (root / (route.lstrip("/") + "index.html")).read_bytes()
+            audit, links, parse = M["audit_page"], M["audit_links"], M["parse"]
+            self.assertEqual(audit(route, parse(source)), set())
+            self.assertIn(contact_fail, audit(route, parse(source.replace(ref.encode(), b"#contact"))))
+            for modified in (block+block, block.replace("£4", "£6"), block+"<p>GBP 175</p>"):
+                self.assertIn(price_fail, audit(route, parse(modified.encode())))
+            other = next(r for r in M["APPROVED_SAMPLE_PARAGRAPHS"] if r != route)
+            self.assertIn(price_fail, audit(other, parse(block.encode())))
+            self.assertIn(price_fail, audit("/demo/", parse(block.encode())))
+            link = lambda href: parse(f'<a href="{href}">Email</a>'.encode())
+            self.assertEqual(links(route, link(ref), {}), set())
+            self.assertIn(nav_fail, links(route, link(ref+"&bcc=x@example.invalid"), {}))
+            self.assertIn(nav_fail, links(other, link(ref), {}))
+            self.assertIn(nav_fail, links("/guides/", link(ref), {}))
+
     def test_missing_policy_registration_fails(self):
         doc = M["parse"](b'<p>Antonio Pereira</p>')
         self.assertIn(("LEGAL", "PRIVACY_IDENTITY_OR_BILINGUAL_MISSING"), M["audit_page"]("/privacy.html", doc))
