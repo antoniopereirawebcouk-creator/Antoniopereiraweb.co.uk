@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; img-src 'none'; object-src 'none'">
+<title>APW | Operational Enquiry Triage</title>
+<link rel="stylesheet" href="./fde.css">
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="logo" aria-hidden="true">AP</span><span>Antonio Pereira Web<br><span class="muted">Operational improvement lab</span></span></div><span class="badge">FICTIONAL SIMULATION</span></header>
+<nav aria-label="Demo navigation"><a href="/experience/">Back to Experience Our Technology</a><a href="/pt/experimentar/fde/" lang="pt-PT" hreflang="pt-PT">Português</a></nav><section class="hero"><p class="kicker">Forward-deployed engineering · proof of workflow</p><h1>Fewer ambiguous enquiries.<br>Clear next steps.</h1><p class="muted">See how a small, rule-based intervention can identify conflicting instructions, route requests to the right team, and preserve human control before any reply or booking.</p></section>
+<div class="callout"><strong>Fictional simulation only.</strong> Use invented figures only. No personal information is requested. No messages, bookings, integrations or persistent storage. This is a deterministic rules demo, not an AI agent.</div>
+<div class="grid">
+<section class="card">
+<p class="kicker">01 / Configure the scenario</p><h2>Review an incoming enquiry</h2>
+<label>Example request<select id="request"><option value="group">Restaurant group reservation</option><option value="booking">Event hire booking</option><option value="delivery">Event delivery or setup</option></select></label>
+<div id="group-fields">
+<div class="formrow"><label>Party size<input id="party" type="number" inputmode="numeric" min="1" max="500" step="1" value="11"></label><label>Enquiry source<select id="channel"><option value="reservation">Reservations page</option><option value="contact">Contact page</option></select></label></div>
+<div class="formrow"><label>Contact page: preorder from<input id="contact" type="number" inputmode="numeric" min="1" max="500" step="1" value="12"></label><label>Reservations page: preorder from<input id="reservation" type="number" inputmode="numeric" min="1" max="500" step="1" value="11"></label></div>
+<p class="tiny">Enter the minimum group size, inclusive. “More than 10” is entered as 11. The example deliberately reproduces inconsistent thresholds; the owner must confirm the intended rule.</p>
+</div>
+<div class="formrow"><label>Office availability<select id="timing"><option value="open">Staffed / open</option><option value="closed">Not staffed / after hours</option></select></label><label>Essential details<select id="details"><option value="complete">Complete (fictional)</option><option value="missing">Missing details</option></select></label></div>
+<div class="actions"><button id="run" class="primary" type="button">Review enquiry</button><button id="scenario" type="button">Try after-hours event</button><button id="reset" type="button">Reset demo</button></div>
+</section>
+<section class="card" aria-labelledby="decision-heading">
+<p class="kicker">02 / Explain the decision</p><h2 id="decision-heading">Recommended next step</h2>
+<div id="rule-results" class="flow"><div class="rule"><small>Contact-page instruction</small><strong id="rule-contact">—</strong></div><div class="rule"><small>Reservation-page instruction</small><strong id="rule-reservation">—</strong></div></div>
+<div class="outcome" id="outcome" role="status" aria-live="polite"><div class="decision"><span class="decision-tag" id="tag">Human review</span><span class="pill" id="owner">Review queue</span></div><h3 id="result-title"></h3><p id="reason"></p><p class="tiny" id="draft"></p></div>
+<button id="enqueue" class="primary" type="button">Add example to review queue</button>
+<p class="tiny inline-note">A team member reviews the facts, resolves policy exceptions and chooses whether to respond. Nothing leaves this page.</p>
+</section>
+</div>
+<div class="grid section">
+<section class="card">
+<div class="split"><div><p class="kicker">03 / Work the exceptions</p><h2>Local review queue</h2></div><span class="pill" id="count">0 examples</span></div>
+<p class="muted">Keep booking, delivery and policy exceptions distinct. Mark individual examples reviewed to see them leave the queue.</p>
+<p class="empty" id="empty">Queue is empty. Add a fictional enquiry above to try it.</p><ul class="queue" id="queue" aria-live="polite"></ul>
+<button id="clear" type="button">Clear queue</button>
+<p class="tiny inline-note">Session memory only: reload or close this file to discard all examples.</p>
+</section>
+<section class="card">
+<p class="kicker">04 / Measure, don't promise</p><h2>Illustrative time-cost model</h2>
+<p class="muted">Change the fictional figures to explore the calculation. Default numbers are purely illustrative, not client data or a quotation.</p>
+<div class="formrow"><label>Enquiries / week<input id="volume" type="number" inputmode="numeric" min="0" max="10000" step="1" value="30"></label><label>Staff cost (£/hour)<input id="rate" type="number" inputmode="decimal" min="0" max="1000" step="0.5" value="18"></label><label>Minutes each: current<input id="before" type="number" inputmode="decimal" min="0" max="480" step="0.5" value="10"></label><label>Minutes each: proposed<input id="after" type="number" inputmode="decimal" min="0" max="480" step="0.5" value="4"></label></div>
+<div class="metrics" role="status" aria-live="polite"><div class="metric"><strong id="hours">—</strong><small id="hour-label">hours/week difference</small></div><div class="metric"><strong id="value">—</strong><small id="value-label">staff-time value/week</small></div></div>
+<p class="tiny" id="formula">Enquiries × (current − proposed minutes) ÷ 60 × hourly staff cost. Negative differences mean more work, not savings.</p>
+<p class="tiny">Gross staff-time equivalent, not cash savings, income, ROI or guarantees. Excludes implementation, software and maintenance costs. Validate by comparing measured handling times and errors before/after.</p>
+</section>
+</div>
+<footer class="foot">APW independent consultancy · Prototype using fictional examples only. No actual business, policy or availability is represented. Any commercial intervention must be scoped and agreed in writing; this file creates no offer or contract.</footer>
+</main>
+
+
+<script src="./fde.js" defer></script>
+</body>
+</html>

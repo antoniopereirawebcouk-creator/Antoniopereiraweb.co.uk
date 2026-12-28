@@ -19,24 +19,34 @@ GUIDE_PAIRS = (("/guides/", "/pt/guias/"),
                ("/guides/holiday-let-cleaning-handover-checklist/", "/pt/guias/checklist-entrega-limpeza-alojamento/"))
 GUIDES = tuple(route for pair in GUIDE_PAIRS for route in pair)
 SERVICE_PAIRS = (('/services/', '/pt/servicos/'), ('/services/web-design-jersey/', '/pt/servicos/criacao-websites-jersey/'), ('/services/seo-services-jersey/', '/pt/servicos/servicos-seo-jersey/'), ('/services/ai-consultant-jersey/', '/pt/servicos/consultoria-ia-jersey/'), ('/services/business-automation-jersey/', '/pt/servicos/automacao-empresarial-jersey/'), ('/services/google-maps-optimisation-jersey/', '/pt/servicos/otimizacao-google-maps-jersey/'), ('/services/crm-systems-jersey/', '/pt/servicos/sistemas-crm-jersey/'))
+SERVICE_PAIRS += (("/services/ai-receptionist-alba/", "/pt/servicos/rececionista-virtual-alba/"), ("/services/website-repairs/", "/pt/servicos/correcoes-websites/"), ("/services/digital-transformation-packages/", "/pt/servicos/pacotes-transformacao-digital/"))
 SERVICES = tuple(route for pair in SERVICE_PAIRS for route in pair)
-PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", "/voice-agent-demo/", *GUIDES, *SERVICES)
+EXTRA_PAIRS = (("/experience/", "/pt/experimentar/"), ("/about/", "/pt/sobre/"))
+EXTRAS = tuple(route for pair in EXTRA_PAIRS for route in pair)
+PAGES = ("/", "/pt/", "/demo/", "/pt/demo/", "/privacy.html", "/terms.html", "/voice-agent-demo/", *GUIDES, *SERVICES, *EXTRAS)
 PAIRS = {"/": ("/", "/pt/"), "/pt/": ("/", "/pt/"),
          "/demo/": ("/demo/", "/pt/demo/"), "/pt/demo/": ("/demo/", "/pt/demo/")}
-PAIRS.update({route: pair for pair in (*GUIDE_PAIRS, *SERVICE_PAIRS) for route in pair})
+PAIRS.update({route: pair for pair in (*GUIDE_PAIRS, *SERVICE_PAIRS, *EXTRA_PAIRS) for route in pair})
 GUIDE_SOURCES = {
     f"https://support.google.com/business/answer/{number}?hl={lang}"
     for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
 } | {"https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
      "https://support.google.com/webmasters/answer/7576553"}
-ASSETS = ("/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/commercial-packages-v1.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+FDE_PAGES = ("/experience/fde/", "/pt/experimentar/fde/")
+FDE_ASSETS = tuple(route + name for route in FDE_PAGES for name in ("fde.css", "fde.js"))
+FDE_HASHES = {
+    "/experience/fde/fde.js": "9987c716f28acffed653d06e63d8d066a9d9488fca99d3661d58d0f8b0dc2cf9",
+    "/pt/experimentar/fde/fde.js": "0e7b6a391fc859b78aee610b2227ba159fea7e500a1225789128c78ee488d554",
+    **{route + "fde.css": "4136ec01523c9a1a07907776336940d2db5212e1518e5c23c517a86b86d484ff" for route in FDE_PAGES},
+}
+ASSETS = (*FDE_ASSETS, "/fonts/manrope.woff2", "/premium-redesign-v1.css", "/media/premium-service-seo.webp", "/media/premium-service-alba.webp", "/media/premium-service-repairs.webp", "/media/premium-service-packages.webp", "/media/premium-service-web.webp", "/media/premium-service-automation.webp", "/media/premium-service-crm.webp", "/media/premium-service-ai.webp", "/media/bento-web.webp", "/media/bento-visibility.webp", "/media/bento-ai.webp", "/media/bento-automation.webp", "/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/commercial-packages-v1.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
 PORTFOLIO = tuple(f"/assets/portfolio/{sector}{suffix}.webp" for sector in ("cleaning", "construction", "garage") for suffix in ("", "-pt"))
 SOCIAL_CARD = "/media/apw-social-card.png"
-TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
-MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024, "/commercial-packages-v1.css": 16*1024,
+TARGETS = (*PAGES, *FDE_PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
+MAX = {**dict.fromkeys((*PAGES, *FDE_PAGES), 96*1024), **dict.fromkeys(FDE_ASSETS, 64*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024, "/commercial-packages-v1.css": 16*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
 PACKAGES_CSS_HASH = "dcafd0aa033ce5328ed352b138ecb8a17afe377b6ac0fa51b6c3dfd1232d719c"
 APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry'
@@ -56,13 +66,13 @@ LEGAL_EXTERNAL = {
 PRICE = re.compile(r"(?:[£$€]\s*\d|\b(?:GBP|EUR|USD)\s*\d|\d[\d.,]*\s*(?:GBP|EUR|USD)\b)", re.I)
 # Exact approved enquiry-only sections; mirrored by institutional-quality.test.mjs.
 APPROVED_OFFER_SECTIONS = {
-    "/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+    "/services/website-repairs/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
         <h2 id="fixed-offers-heading">Fixed-price website fixes</h2>
         <p><strong>£125 · Mobile Enquiry Fix</strong><br>Fix the path from one page to your existing quote or contact option. For fixes scoped to two hours or less, with mobile and desktop tests and before-and-after evidence.</p>
         <p><strong>£150 · Local SEO Fix</strong><br>Improve one service page’s title, meta description, internal links and basic indexing issues, as needed. No search ranking guarantees.</p>
         <p>Enquiries welcome from Jersey and the UK. Scope and payment terms agreed in writing before work starts.</p>
       </section>""",
-    "/pt/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+    "/pt/servicos/correcoes-websites/": """<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
         <h2 id="fixed-offers-heading">Correções de website a preço fixo</h2>
         <p><strong>£125 · Corrigir pedidos de orçamento no telemóvel</strong><br>Corrijo o percurso de uma página até à opção de orçamento ou contacto existente. Para correções de até duas horas, com testes em telemóvel e computador e prova do antes e depois.</p>
         <p><strong>£150 · Correção de SEO local</strong><br>Melhoro o título, a descrição e as ligações internas de uma página de serviço e corrijo problemas básicos de indexação, conforme o diagnóstico. Sem garantias de posição nas pesquisas.</p>
@@ -70,7 +80,7 @@ APPROVED_OFFER_SECTIONS = {
       </section>""",
 }
 APPROVED_PACKAGE_SECTIONS = {
-    "/": """<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+    "/services/digital-transformation-packages/": """<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
     <header class="section-head">
       <div><p class="kicker">SCOPED PROJECTS &amp; ONGOING CARE</p><h2 id="packages-heading">Choose a practical starting point.</h2></div>
       <p class="section-note">Three complementary packages for small businesses. The existing fixed-price website fixes remain available.</p>
@@ -106,7 +116,7 @@ APPROVED_PACKAGE_SECTIONS = {
     </div>
     <p class="package-note">All estimates are subject to access and availability. Scope, payment terms and any exclusions are confirmed in writing before work begins. No paid tools or additional charges are assumed; no guarantees of rankings, savings or sales. These are quote enquiries only, with no automatic payment or contract.</p>
   </section>""",
-    "/pt/": """<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+    "/pt/servicos/pacotes-transformacao-digital/": """<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
     <header class="section-head">
       <div><p class="kicker">PROJETOS DELIMITADOS E ACOMPANHAMENTO</p><h2 id="packages-heading">Escolhe um ponto de partida.</h2></div>
       <p class="section-note">Três pacotes complementares para pequenas empresas. As correções de website a preço fixo continuam disponíveis.</p>
@@ -210,11 +220,12 @@ def fetch(route, timeout=TIMEOUT):
                 raise Fault("UNEXPECTED_HTTP_STATUS")
             expected_type = {"html": "text/html", "css": "text/css", "mp4": "video/mp4",
                              "webp": "image/webp", "svg": "image/svg+xml", "png": "image/png", "txt": "text/plain"}
-            extension = "html" if route in PAGES else route.rsplit(".", 1)[-1]
+            extension = "html" if route in (*PAGES, *FDE_PAGES) else route.rsplit(".", 1)[-1]
             mime = r.headers.get_content_type()
             if ((extension in expected_type and mime != expected_type[extension])
                 or (extension == "js" and mime not in {"text/javascript","application/javascript"})
-                or (extension == "xml" and mime not in {"text/xml","application/xml"})):
+                or (extension == "xml" and mime not in {"text/xml","application/xml"})
+                or (extension == "woff2" and mime not in {"font/woff2", "application/font-woff2"})):
                 raise Fault("UNEXPECTED_CONTENT_TYPE")
             if route in PAGES and "noindex" in r.headers.get("X-Robots-Tag", "").lower():
                 raise Fault("SEO_NOINDEX_HEADER")
@@ -256,27 +267,106 @@ def timed(get, route, sleep=time.sleep):
 
 
 def has_unapproved_price(route, doc, visible_text):
-    approved = APPROVED_OFFER_SECTIONS.get(route) or APPROVED_SAMPLE_PARAGRAPHS.get(route)
+    approved = APPROVED_OFFER_SECTIONS.get(route) or APPROVED_SAMPLE_PARAGRAPHS.get(route) or APPROVED_PACKAGE_SECTIONS.get(route)
     if not approved:
         return bool(PRICE.search(visible_text))
     parts = doc.source.split(approved)
     if len(parts) != 2:
         return bool(PRICE.search(visible_text))
-    # Never exempt navigation or other checks, which inspect the original document.
-    # Neutralise only the currency signs in the exact, route-specific approved blocks.
+    # Neutralise only prices in the exact, route-specific approved block.
     source = parts[0] + approved.replace("£", "") + parts[1]
-    package = APPROVED_PACKAGE_SECTIONS.get(route)
-    if package and package in source:
-        package_parts = source.split(package)
-        if len(package_parts) != 2:
-            return True
-        source = package_parts[0] + package.replace("£", "") + package_parts[1]
     price_doc = Document()
     price_doc.feed(source)
     return bool(PRICE.search(" ".join(" ".join(price_doc.text).split())))
 
 
+# Exact bounded demo fields: no contact details, editable text, form submission or persistence.
+FDE_NUMERIC = {
+    "party": ("1", "500", "1", "11"), "contact": ("1", "500", "1", "12"),
+    "reservation": ("1", "500", "1", "11"), "volume": ("0", "10000", "1", "30"),
+    "rate": ("0", "1000", "0.5", "18"), "before": ("0", "480", "0.5", "10"),
+    "after": ("0", "480", "0.5", "4"),
+}
+FDE_SELECTS = ("request", "channel", "timing", "details")
+FDE_BUTTONS = ("run", "scenario", "reset", "enqueue", "clear")
+FDE_CSP = {"default-src 'none'", "style-src 'self'", "script-src 'self'",
+           "connect-src 'none'", "form-action 'none'", "base-uri 'none'",
+           "img-src 'none'", "object-src 'none'"}
+
+
+def audit_fde_asset(route, body):
+    """Pin each independently validated local-only JS/CSS asset to reviewed bytes."""
+    issues = set()
+    if hashlib.sha256(body).hexdigest() != FDE_HASHES[route]:
+        issues.add(("SECURITY", "FDE_ASSET_DIGEST_MISMATCH"))
+    if route.endswith(".js") and re.search(
+        rb"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|CookieStore|getUserMedia|cookie)\b",
+        body, flags=re.I
+    ):
+        issues.add(("SECURITY", "FDE_NETWORK_OR_STORAGE"))
+    return issues
+
+
+def audit_fde_page(route, doc):
+    issues = set()
+    pt = route.startswith("/pt/")
+    meta = {}
+    inputs, selects, buttons, scripts, styles = [], [], [], [], []
+    texts = " ".join(doc.text).lower()
+    for tag, a in doc.tags:
+        if tag in {"form", "textarea", "iframe", "object", "embed", "base", "video", "audio"} or any(
+            key.startswith("on") or key in {"contenteditable", "srcdoc", "style", "form", "formaction", "name"} and tag in {"input", "select", "button"} for key in a
+        ):
+            issues.add(("SECURITY", "FDE_INTERACTIVE_DATA_OR_EMBED"))
+        if any(key.startswith("on") or key in {"contenteditable", "srcdoc", "style"} for key in a):
+            issues.add(("SECURITY", "FDE_INLINE_CODE"))
+        if tag == "meta":
+            key = (a.get("name") or a.get("http-equiv") or "").lower()
+            meta.setdefault(key, []).append(a.get("content") or "")
+            if key == "refresh":
+                issues.add(("SECURITY", "META_REDIRECT"))
+        if tag == "input":
+            inputs.append(a.get("id") or "")
+            expected = FDE_NUMERIC.get(a.get("id"))
+            if not expected or a.get("type") != "number" or tuple(a.get(k) for k in ("min", "max", "step", "value")) != expected:
+                issues.add(("SECURITY", "FDE_UNAPPROVED_INPUT"))
+        elif tag == "select":
+            selects.append(a.get("id") or "")
+            if set(a) != {"id"}:
+                issues.add(("SECURITY", "FDE_UNAPPROVED_SELECT"))
+        elif tag == "button":
+            buttons.append(a.get("id") or "")
+            if a.get("type") != "button":
+                issues.add(("SECURITY", "FDE_UNAPPROVED_BUTTON"))
+        elif tag == "script":
+            scripts.append(a.get("src"))
+        elif tag == "link":
+            styles.append((a.get("rel"), a.get("href")))
+    if sorted(inputs) != sorted(FDE_NUMERIC) or sorted(selects) != sorted(FDE_SELECTS) or sorted(buttons) != sorted(FDE_BUTTONS):
+        issues.add(("FUNCTION", "FDE_CONTROLS_CHANGED"))
+    if scripts != ["./fde.js"] or styles != [("stylesheet", "./fde.css")]:
+        issues.add(("SECURITY", "FDE_UNAPPROVED_ASSETS"))
+    if meta.get("robots") != ["noindex,nofollow"]:
+        issues.add(("SEO", "FDE_NOINDEX_MISSING"))
+    policies = meta.get("content-security-policy", [])
+    directives = [" ".join(d.split()) for p in policies for d in p.split(";") if d.strip()]
+    if len(policies) != 1 or len(directives) != len(FDE_CSP) or set(directives) != FDE_CSP:
+        issues.add(("SECURITY", "CSP_REGRESSION"))
+    required = ("simulação fictícia", "não são solicitados dados pessoais", "sem mensagens, marcações, integrações ou armazenamento persistente", "não é um agente de ia", "não constitui uma oferta nem um contrato") if pt else (
+        "fictional simulation", "no personal information is requested", "no messages, bookings, integrations or persistent storage", "not an ai agent", "no offer or contract")
+    if not all(part in texts for part in required):
+        issues.add(("FUNCTION", "FDE_DISCLAIMER_MISSING"))
+    links = [ref for tag, _, ref in doc.refs if tag == "a"]
+    if links != (["/pt/experimentar/", "/experience/fde/"] if pt else ["/experience/", "/pt/experimentar/fde/"]):
+        issues.add(("FUNCTION", "FDE_NAVIGATION_CHANGED"))
+    if POSTCODE.search(texts) or PRICE.search(texts):
+        issues.add(("SECURITY", "FDE_UNAPPROVED_PRICE_OR_ADDRESS"))
+    return issues
+
+
 def audit_page(route, doc):
+    if route in FDE_PAGES:
+        return audit_fde_page(route, doc)
     issues = set()
     txt = " ".join(" ".join(doc.text).split())
     meta = {}
@@ -315,7 +405,7 @@ def audit_page(route, doc):
             issues.add(("SEO", "BILINGUAL_ALTERNATES"))
     if route in PAIRS or route == "/voice-agent-demo/":
         policies = meta.get("content-security-policy", [])
-        script_policy = "script-src 'none'" if route in SERVICES else "script-src 'self'"
+        script_policy = "script-src 'none'" if route in (*SERVICES, *EXTRAS) else "script-src 'self'"
         required = {"default-src 'self'", script_policy, "connect-src 'none'",
                     "object-src 'none'", "base-uri 'none'", "form-action 'none'"}
         directives = [" ".join(d.split()) for p in policies for d in p.split(";") if d.strip()]
@@ -328,7 +418,8 @@ def audit_page(route, doc):
     if route in {"/", "/pt/"}:
         demo = "/demo/" if route == "/" else "/pt/demo/"
         anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
-        if not {demo, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids:
+        experience = "/experience/" if route == "/" else "/pt/experimentar/"
+        if not {demo, experience, "/privacy.html", "/terms.html"} <= anchors or "consultation" not in doc.ids or doc.source.count('class="premium-card card-') != 8:
             issues.add(("FUNCTION", "INSTITUTIONAL_NAV_MISSING"))
         cta, scope = (('Contact by Email', 'Open to new project enquiries.') if route == '/'
                       else ('Contactar por e-mail', 'Aceito pedidos para novos projetos.'))
@@ -340,7 +431,7 @@ def audit_page(route, doc):
         wa_links = [ref for tag, _, ref in doc.refs if tag == "a" and urllib.parse.urlsplit(ref).netloc.lower()=="wa.me"]
         if wa_links != [APPROVED_WHATSAPP[lang]]:
             issues.add(("FUNCTION", "APPROVED_WHATSAPP_PATH_MISSING"))
-    if route in (*GUIDES, *SERVICES, "/voice-agent-demo/"):
+    if route in (*GUIDES, *SERVICES, *EXTRAS, "/voice-agent-demo/"):
         contact = "/pt/#contact" if route.startswith("/pt/") else "/#contact"
         if not any(tag == "a" and ref == contact for tag, _, ref in doc.refs):
             issues.add(("FUNCTION", "JERSEY_CONTACT_PATH_MISSING"))
@@ -370,6 +461,8 @@ def audit_page(route, doc):
     return issues
 
 
+FDE_ALLOWED_LINKS = {"/experience/": "/experience/fde/", "/services/ai-consultant-jersey/": "/experience/fde/", "/pt/experimentar/": "/pt/experimentar/fde/", "/pt/servicos/consultoria-ia-jersey/": "/pt/experimentar/fde/"}
+
 def audit_links(route, doc, docs):
     issues = set()
     for tag, attr, ref in doc.refs:
@@ -388,6 +481,10 @@ def audit_links(route, doc, docs):
             issues.add(("SECURITY", "UNAPPROVED_NAVIGATION_TARGET"))
         elif url.path not in TARGETS or (url.query and not allowed_query):
             issues.add(("LINKS", "UNAPPROVED_INTERNAL_TARGET"))
+        elif url.path in FDE_PAGES and tag == "a" and not (FDE_ALLOWED_LINKS.get(route) == url.path or route in FDE_PAGES and route != url.path):
+            issues.add(("LINKS", "FDE_UNAPPROVED_ENTRY_POINT"))
+        elif url.path in FDE_ASSETS and not (route in FDE_PAGES and url.path.startswith(route) and tag in {"script", "link"}):
+            issues.add(("SECURITY", "FDE_UNAPPROVED_ASSET_REFERENCE"))
         elif url.fragment and url.path in docs and urllib.parse.unquote(url.fragment) not in docs[url.path].ids:
             issues.add(("LINKS", "MISSING_INTERNAL_FRAGMENT"))
     return issues
@@ -432,7 +529,7 @@ def exit_status(issues):
 
 def deployment_status(expected, get, attempts=8, pause=12, sleep=time.sleep):
     """Wait for actual release bytes, not for a marker shared by older deploys."""
-    routes = ("/sitemap.xml", *PAGES)
+    routes = ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS)
     for attempt in range(1, attempts + 1):
         waiting = []
         for route in routes:
@@ -461,7 +558,7 @@ def deployment_status(expected, get, attempts=8, pause=12, sleep=time.sleep):
 def gate():
     root = Path(__file__).resolve().parents[1]
     expected = {route: (root / (route.lstrip("/") + ("index.html" if route.endswith("/") else ""))).read_bytes()
-                for route in ("/sitemap.xml", *PAGES)}
+                for route in ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS)}
     def bounded_fetch(route):
         return fetch(route, timeout=5)
     # Parallelise the bounded read set to keep the verification within the job timeout.
@@ -472,7 +569,7 @@ def gate():
                 cache.clear()
                 return bounded_fetch(route)
             if not cache:
-                cache.update({p: pool.submit(bounded_fetch, p) for p in PAGES})
+                cache.update({p: pool.submit(bounded_fetch, p) for p in (*PAGES, *FDE_PAGES, *FDE_ASSETS)})
             return cache[route].result()
         ok, findings = deployment_status(expected, fetch_release)
     if not ok:
@@ -496,8 +593,10 @@ def main():
                     issues.add((path, "PERFORMANCE", "SIZE_BUDGET"))
                 if path == "/commercial-packages-v1.css" and hashlib.sha256(content).hexdigest() != PACKAGES_CSS_HASH:
                     issues.add((path, "FUNCTION", "PACKAGE_STYLESHEET_DIGEST_MISMATCH"))
-                if path in PAGES:
+                if path in (*PAGES, *FDE_PAGES):
                     docs[path] = parse(content)
+                if path in FDE_ASSETS:
+                    issues.update((path, kind, code) for kind, code in audit_fde_asset(path, content))
             except Fault as e:
                 code = str(e)
                 issues.add((path, fault_category(code), code))
