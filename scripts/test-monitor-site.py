@@ -71,6 +71,24 @@ class MonitorTests(unittest.TestCase):
             for other in (other_home, "/demo/"):
                 self.assertIn(fail, audit(other, M["parse"](block.encode())))
 
+    def test_approved_packages_are_required_and_exact_only_on_their_own_home(self):
+        root = Path(__file__).resolve().parents[1]
+        price_fail = ("SECURITY", "PRICE_OR_LEGACY_NAV")
+        section_fail = ("FUNCTION", "APPROVED_PACKAGES_MISSING_OR_CHANGED")
+        audit, parse = M["audit_page"], M["parse"]
+        for route, block in M["APPROVED_PACKAGE_SECTIONS"].items():
+            source = (root / route.strip("/") / "index.html").read_text()
+            self.assertEqual(source.count(block), 1)
+            self.assertEqual(audit(route, parse(source.encode())), set())
+            for changed in (block+block, block.replace("£500", "£550", 1),
+                            block.replace("6 hours", "7 hours").replace("6 horas", "7 horas"),
+                            block+'<p>175 GBP</p>'):
+                self.assertIn(price_fail, audit(route, parse(source.replace(block, changed).encode())))
+            self.assertIn(section_fail, audit(route, parse(source.replace(block, "").encode())))
+            other = "/pt/" if route == "/" else "/"
+            self.assertIn(price_fail, audit(other, parse(block.encode())))
+            self.assertIn(price_fail, audit("/demo/", parse(block.encode())))
+
     def test_sample_contact_and_price_exceptions_are_narrow(self):
         root = Path(__file__).resolve().parents[1]
         price_fail = ("SECURITY", "PRICE_OR_LEGACY_NAV")
