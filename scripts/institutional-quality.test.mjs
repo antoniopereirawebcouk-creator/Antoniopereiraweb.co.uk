@@ -1,3 +1,4 @@
+import './commercial-packages.test.mjs';
 import './voice-agent-demo.test.mjs';
 import './cleaning-closeout.test.mjs';
 import './premium-deep-links.test.mjs';
@@ -72,6 +73,80 @@ const approvedOfferSections = new Map([
         <p>Aceito pedidos de Jersey e do Reino Unido. O âmbito e as condições de pagamento são acordados por escrito antes de começar.</p>
       </section>`],
 ]);
+const approvedPackageSections = new Map([
+ ['index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+    <header class="section-head">
+      <div><p class="kicker">SCOPED PROJECTS &amp; ONGOING CARE</p><h2 id="packages-heading">Choose a practical starting point.</h2></div>
+      <p class="section-note">Three complementary packages for small businesses. The existing fixed-price website fixes remain available.</p>
+    </header>
+    <div class="package-grid">
+      <article class="package-card" aria-labelledby="package-essentials">
+        <p class="package-label">01 · Website foundation</p>
+        <h3 id="package-essentials">Digital Essentials</h3>
+        <p class="package-price">£500</p>
+        <p>One new or improved page (up to 600 words), clear call to action using the existing contact option or form, basic SEO, and mobile and desktop quality checks.</p>
+        <ul class="package-details"><li>One revision; maximum 6 hours.</li><li>Estimated delivery: 1–2 weeks.</li></ul>
+        <p class="package-payment"><strong>Payment:</strong> £250 at the start and £250 on delivery.</p>
+        <a class="button button-quiet" href="#consultation" aria-label="Request a quote for Digital Essentials">Request a quote</a>
+      </article>
+      <article class="package-card package-featured" aria-labelledby="package-conversion">
+        <p class="package-label">02 · Customer enquiry and workflow</p>
+        <h3 id="package-conversion">Conversion &amp; Workflow</h3>
+        <p class="package-price">£1,250</p>
+        <p>Up to three pages with copy and SEO; one structured form or enquiry; one PDF or three follow-up drafts; one simple workflow using existing tools, with human review, tests and handover.</p>
+        <ul class="package-details"><li>One revision per phase; maximum 16 hours.</li><li>Estimated delivery: 3–4 weeks.</li></ul>
+        <p class="package-payment"><strong>Payment:</strong> £500 at the start, £500 after phase 1 and £250 on delivery.</p>
+        <a class="button primary" href="#consultation" aria-label="Request a quote for Conversion and Workflow">Request a quote</a>
+      </article>
+      <article class="package-card" aria-labelledby="package-growth">
+        <p class="package-label">03 · Monthly improvement</p>
+        <h3 id="package-growth">Growth Care</h3>
+        <p class="package-price">£400/month</p>
+        <p>One SEO improvement and one conversion or process improvement, plus quality checks, monitoring and a report.</p>
+        <ul class="package-details"><li>Up to 4 hours per month.</li><li>Payment at the start of each agreed month; renewal by explicit agreement.</li></ul>
+        <p class="package-payment"><strong>Scope:</strong> agree the month's two improvements before work starts.</p>
+        <a class="button button-quiet" href="#consultation" aria-label="Request a quote for Growth Care">Request a quote</a>
+      </article>
+    </div>
+    <p class="package-note">All estimates are subject to access and availability. Scope, payment terms and any exclusions are confirmed in writing before work begins. No paid tools or additional charges are assumed; no guarantees of rankings, savings or sales. These are quote enquiries only, with no automatic payment or contract.</p>
+  </section>`],
+ ['pt/index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+    <header class="section-head">
+      <div><p class="kicker">PROJETOS DELIMITADOS E ACOMPANHAMENTO</p><h2 id="packages-heading">Escolhe um ponto de partida.</h2></div>
+      <p class="section-note">Três pacotes complementares para pequenas empresas. As correções de website a preço fixo continuam disponíveis.</p>
+    </header>
+    <div class="package-grid">
+      <article class="package-card" aria-labelledby="package-essentials">
+        <p class="package-label">01 · Base digital</p>
+        <h3 id="package-essentials">Digital Essentials</h3>
+        <p class="package-price">£500</p>
+        <p>Uma página nova ou melhorada (até 600 palavras), chamada para ação através do contacto ou formulário existente, SEO básico e testes de qualidade no telemóvel e computador.</p>
+        <ul class="package-details"><li>Uma revisão; máximo de 6 horas.</li><li>Entrega estimada: 1–2 semanas.</li></ul>
+        <p class="package-payment"><strong>Pagamento:</strong> £250 no início e £250 na entrega.</p>
+        <a class="button button-quiet" href="#consultation" aria-label="Pedir orçamento para Digital Essentials">Pedir orçamento</a>
+      </article>
+      <article class="package-card package-featured" aria-labelledby="package-conversion">
+        <p class="package-label">02 · Conversão e processos</p>
+        <h3 id="package-conversion">Conversion &amp; Workflow</h3>
+        <p class="package-price">£1.250</p>
+        <p>Até três páginas com texto e SEO; um formulário ou pedido estruturado; um PDF ou três rascunhos de seguimento; um fluxo de trabalho simples com ferramentas existentes, revisão humana, testes e passagem de conhecimento.</p>
+        <ul class="package-details"><li>Uma revisão por fase; máximo de 16 horas.</li><li>Entrega estimada: 3–4 semanas.</li></ul>
+        <p class="package-payment"><strong>Pagamento:</strong> £500 no início, £500 após a fase 1 e £250 na entrega.</p>
+        <a class="button primary" href="#consultation" aria-label="Pedir orçamento para Conversion and Workflow">Pedir orçamento</a>
+      </article>
+      <article class="package-card" aria-labelledby="package-growth">
+        <p class="package-label">03 · Melhoria mensal</p>
+        <h3 id="package-growth">Growth Care</h3>
+        <p class="package-price">£400/mês</p>
+        <p>Uma melhoria de SEO e uma melhoria de conversão ou processo, além de testes de qualidade, monitorização e um relatório.</p>
+        <ul class="package-details"><li>Até 4 horas por mês.</li><li>Pagamento no início de cada mês acordado; renovação por acordo expresso.</li></ul>
+        <p class="package-payment"><strong>Âmbito:</strong> as duas melhorias do mês são acordadas antes de iniciar.</p>
+        <a class="button button-quiet" href="#consultation" aria-label="Pedir orçamento para Growth Care">Pedir orçamento</a>
+      </article>
+    </div>
+    <p class="package-note">Todas as estimativas dependem do acesso e da disponibilidade. O âmbito, os pagamentos e eventuais exclusões são acordados por escrito antes de começar. Não se pressupõem ferramentas pagas nem encargos adicionais; sem garantias de posições nas pesquisas, poupanças ou vendas. Apenas pedidos de orçamento, sem pagamento automático nem contrato.</p>
+  </section>`],
+]);
 const approvedSampleParagraphs = new Map([
  ['guides/holiday-let-cleaning-handover-checklist/index.html', "<p>The checklist above is free. Cleaning Visit Close-Out is the full internal business-use template for recording exceptions, agreed extras, ownership and follow-up, priced at £4.99 per company. Request a free sample for your business before deciding whether to purchase. This page does not sell or take payment.</p>"],
  ['pt/guias/checklist-entrega-limpeza-alojamento/index.html', "<p>A checklist acima é gratuita. Cleaning Visit Close-Out é o modelo integral de utilização interna empresarial para registar exceções, extras, responsáveis e seguimento, por £4,99 por empresa. Pede uma amostra gratuita para a tua empresa antes de decidir comprar. Esta página não realiza vendas nem recebe pagamentos.</p>"],
@@ -91,6 +166,12 @@ function checkApprovedPublicPrices(f, html) {
   assert.equal(chunks.length, 2, f + ': expected one exact approved offer section');
   html = chunks.join(' ');
  }
+ const packages = approvedPackageSections.get(f);
+ if (packages && html.includes(packages)) {
+  const parts = html.split(packages);
+  assert.equal(parts.length, 2, f + ': expected at most one exact approved package section');
+  html = parts.join(' ');
+ }
  assert.doesNotMatch(cleanHtml(html), publicPrice, f);
 }
 test('Public price policy rejects altered offers and prices outside the exact bilingual homepage exception',()=>{
@@ -101,6 +182,21 @@ test('Public price policy rejects altered offers and prices outside the exact bi
   assert.throws(()=>checkApprovedPublicPrices(f, block+'<p>GBP 175</p>'));
   assert.throws(()=>checkApprovedPublicPrices(f, block+block));
   assert.throws(()=>checkApprovedPublicPrices('demo/index.html', block));
+ }
+});
+test('Three approved packages are mandatory on each home and their price exception is exact and route-scoped',()=>{
+ for(const [f,block] of approvedPackageSections) {
+  const home=doc(f);
+  assert.equal(home.split(block).length,2,f);
+  assert.doesNotThrow(()=>checkApprovedPublicPrices(f,home));
+  const prior=approvedOfferSections.get(f);
+  assert.throws(()=>checkApprovedPublicPrices(f,prior+block+block));
+  assert.throws(()=>checkApprovedPublicPrices(f,prior+block.replace('£500','£550')));
+  assert.throws(()=>checkApprovedPublicPrices(f,prior+block.replace('6 hours','7 hours').replace('6 horas','7 horas')));
+  assert.throws(()=>checkApprovedPublicPrices(f,prior+block+'<p>GBP 175</p>'));
+  assert.throws(()=>checkApprovedPublicPrices('demo/index.html',block));
+  const other=[...approvedPackageSections.keys()].find(x=>x!==f);
+  assert.throws(()=>checkApprovedPublicPrices(other,approvedOfferSections.get(other)+block));
  }
 });
 test('Sample price exception applies only to the exact approved paragraph on its own guide',()=>{

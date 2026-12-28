@@ -257,3 +257,17 @@ body{background:#f7fafc}
 a.apw-whatsapp-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:.25rem 0;padding:.5rem .85rem;background:#146344;color:#fff;border:1px solid #146344;border-radius:.65rem;text-align:center;font-weight:750;text-decoration:none}
 a.apw-whatsapp-button:hover{background:#105239;color:#fff;text-decoration:underline;text-underline-offset:.18em}
 a.apw-whatsapp-button:focus-visible{outline:3px solid #147eb7;outline-offset:3px}
+
+/* Complementary commercial packages: static, enquiry-only, existing site palette. */
+.packages-section{border-top:1px solid var(--line)}
+.package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:stretch}
+.package-card{display:flex;flex-direction:column;min-width:0;gap:.8rem;padding:clamp(1.15rem,2vw,1.65rem);border:1px solid var(--line);border-radius:1.15rem;background:#fff;overflow-wrap:anywhere;box-shadow:0 4px 14px #0b2b4412}
+.package-featured{border-color:#9cb4c8;background:#f3f7fb}
+.package-label{color:var(--accent);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;font-weight:750}
+.package-price{color:var(--ink);font-size:clamp(1.8rem,3.6vw,2.7rem);letter-spacing:-.05em;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+.package-card>p:not(.package-label):not(.package-price),.package-details{color:var(--copy);font-size:.94rem}
+.package-details{margin:0;padding-inline-start:1.15rem}.package-details li+li{margin-top:.35rem}
+.package-payment{padding-top:.8rem;border-top:1px solid var(--line)}
+.package-card .button{min-height:47px;margin-top:auto;align-self:stretch;text-align:center}
+.package-note{margin-top:1.25rem;color:var(--muted);font-size:.88rem;max-width:72rem}
+@media(max-width:860px){.package-grid{grid-template-columns:1fr}.package-card{padding:1.15rem}.package-price{font-size:2rem}}
