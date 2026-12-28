@@ -1,3 +1,4 @@
+import './fde-demo.test.mjs';
 import './commercial-packages.test.mjs';
 import './voice-agent-demo.test.mjs';
 import './cleaning-closeout.test.mjs';
@@ -19,11 +20,14 @@ Object.assign(pages, {'guides/index.html':'/guides/','pt/guias/index.html':'/pt/
 Object.assign(pages, {"services/index.html": "/services/", "pt/servicos/index.html": "/pt/servicos/", "services/web-design-jersey/index.html": "/services/web-design-jersey/", "pt/servicos/criacao-websites-jersey/index.html": "/pt/servicos/criacao-websites-jersey/", "services/seo-services-jersey/index.html": "/services/seo-services-jersey/", "pt/servicos/servicos-seo-jersey/index.html": "/pt/servicos/servicos-seo-jersey/", "services/ai-consultant-jersey/index.html": "/services/ai-consultant-jersey/", "pt/servicos/consultoria-ia-jersey/index.html": "/pt/servicos/consultoria-ia-jersey/", "services/business-automation-jersey/index.html": "/services/business-automation-jersey/", "pt/servicos/automacao-empresarial-jersey/index.html": "/pt/servicos/automacao-empresarial-jersey/", "services/google-maps-optimisation-jersey/index.html": "/services/google-maps-optimisation-jersey/", "pt/servicos/otimizacao-google-maps-jersey/index.html": "/pt/servicos/otimizacao-google-maps-jersey/", "services/crm-systems-jersey/index.html": "/services/crm-systems-jersey/", "pt/servicos/sistemas-crm-jersey/index.html": "/pt/servicos/sistemas-crm-jersey/"});
 Object.assign(pages, {'guides/holiday-let-cleaning-handover-checklist/index.html':'/guides/holiday-let-cleaning-handover-checklist/','pt/guias/checklist-entrega-limpeza-alojamento/index.html':'/pt/guias/checklist-entrega-limpeza-alojamento/'});
 Object.assign(pages, {'voice-agent-demo/index.html':'/voice-agent-demo/'});
+Object.assign(pages, {"services/ai-receptionist-alba/index.html": "/services/ai-receptionist-alba/", "pt/servicos/rececionista-virtual-alba/index.html": "/pt/servicos/rececionista-virtual-alba/", "services/website-repairs/index.html": "/services/website-repairs/", "pt/servicos/correcoes-websites/index.html": "/pt/servicos/correcoes-websites/", "services/digital-transformation-packages/index.html": "/services/digital-transformation-packages/", "pt/servicos/pacotes-transformacao-digital/index.html": "/pt/servicos/pacotes-transformacao-digital/", "experience/index.html": "/experience/", "pt/experimentar/index.html": "/pt/experimentar/", "about/index.html": "/about/", "pt/sobre/index.html": "/pt/sobre/"});
 const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
 const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','guides/close-out-checklist.js','guides/close-out-checklist.css','demo/demo.js','demo/demo.css','voice-agent-demo/receptionist.js','voice-agent-demo/receptionist.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
 const portfolioAssets = ['cleaning','construction','garage'].flatMap(sector => ['', '-pt'].map(suffix => `assets/portfolio/${sector}${suffix}.webp`));
-staticFiles.push(...portfolioAssets,'commercial-packages-v1.css');
+const fdeDemoFiles=['experience/fde','pt/experimentar/fde'].flatMap(dir=>['index.html','fde.css','fde.js'].map(file=>dir+'/'+file));
+const servicePhotoAssets = ['media/premium-service-seo.webp','media/premium-service-alba.webp','media/premium-service-repairs.webp','media/premium-service-packages.webp','media/premium-service-web.webp','media/premium-service-automation.webp','media/premium-service-crm.webp','media/premium-service-ai.webp'];
+staticFiles.push(...portfolioAssets,...servicePhotoAssets,'commercial-packages-v1.css','premium-redesign-v1.css',...fdeDemoFiles);
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));
@@ -54,19 +58,19 @@ test('Only exact public files allowed; no admin or credentials in deployment art
  assert.equal(doc('CNAME').trim(),'antoniopereiraweb.co.uk');
 });
 test('All nested HTML, XML, same-domain references and fragments resolve',()=>{
- const input=new Map(Object.keys({...pages,'404.html':'/404.html'}).map(f=>[f,parseHtml(doc(f),f)]));
+ const input=new Map([...Object.keys({...pages,'404.html':'/404.html'}),...fdeDemoFiles.filter(f=>f.endsWith('.html'))].map(f=>[f,parseHtml(doc(f),f)]));
  input.set('sitemap.xml',parseXml(doc('sitemap.xml'),'sitemap.xml'));
  console.log('Checked',input.size,'HTML/XML documents and',validateInternalReferences(root,input),'references');
 });
 // Only the exact two approved enquiry-only offers are exempt, and only on the two homepages.
 const approvedOfferSections = new Map([
- ['index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+ ['services/website-repairs/index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
         <h2 id="fixed-offers-heading">Fixed-price website fixes</h2>
         <p><strong>£125 · Mobile Enquiry Fix</strong><br>Fix the path from one page to your existing quote or contact option. For fixes scoped to two hours or less, with mobile and desktop tests and before-and-after evidence.</p>
         <p><strong>£150 · Local SEO Fix</strong><br>Improve one service page’s title, meta description, internal links and basic indexing issues, as needed. No search ranking guarantees.</p>
         <p>Enquiries welcome from Jersey and the UK. Scope and payment terms agreed in writing before work starts.</p>
       </section>`],
- ['pt/index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
+ ['pt/servicos/correcoes-websites/index.html', `<section aria-labelledby="fixed-offers-heading" id="fixed-offers">
         <h2 id="fixed-offers-heading">Correções de website a preço fixo</h2>
         <p><strong>£125 · Corrigir pedidos de orçamento no telemóvel</strong><br>Corrijo o percurso de uma página até à opção de orçamento ou contacto existente. Para correções de até duas horas, com testes em telemóvel e computador e prova do antes e depois.</p>
         <p><strong>£150 · Correção de SEO local</strong><br>Melhoro o título, a descrição e as ligações internas de uma página de serviço e corrijo problemas básicos de indexação, conforme o diagnóstico. Sem garantias de posição nas pesquisas.</p>
@@ -74,7 +78,7 @@ const approvedOfferSections = new Map([
       </section>`],
 ]);
 const approvedPackageSections = new Map([
- ['index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+ ['services/digital-transformation-packages/index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
     <header class="section-head">
       <div><p class="kicker">SCOPED PROJECTS &amp; ONGOING CARE</p><h2 id="packages-heading">Choose a practical starting point.</h2></div>
       <p class="section-note">Three complementary packages for small businesses. The existing fixed-price website fixes remain available.</p>
@@ -110,7 +114,7 @@ const approvedPackageSections = new Map([
     </div>
     <p class="package-note">All estimates are subject to access and availability. Scope, payment terms and any exclusions are confirmed in writing before work begins. No paid tools or additional charges are assumed; no guarantees of rankings, savings or sales. These are quote enquiries only, with no automatic payment or contract.</p>
   </section>`],
- ['pt/index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
+ ['pt/servicos/pacotes-transformacao-digital/index.html', `<section class="wrap section packages-section" id="commercial-packages" aria-labelledby="packages-heading">
     <header class="section-head">
       <div><p class="kicker">PROJETOS DELIMITADOS E ACOMPANHAMENTO</p><h2 id="packages-heading">Escolhe um ponto de partida.</h2></div>
       <p class="section-note">Três pacotes complementares para pequenas empresas. As correções de website a preço fixo continuam disponíveis.</p>
@@ -167,14 +171,14 @@ function checkApprovedPublicPrices(f, html) {
   html = chunks.join(' ');
  }
  const packages = approvedPackageSections.get(f);
- if (packages && html.includes(packages)) {
+ if (packages) {
   const parts = html.split(packages);
-  assert.equal(parts.length, 2, f + ': expected at most one exact approved package section');
+  assert.equal(parts.length, 2, f + ': expected one exact approved package section');
   html = parts.join(' ');
  }
  assert.doesNotMatch(cleanHtml(html), publicPrice, f);
 }
-test('Public price policy rejects altered offers and prices outside the exact bilingual homepage exception',()=>{
+test('Public price policy rejects altered offers and prices outside the exact bilingual repairs-page exception',()=>{
  for(const [f, block] of approvedOfferSections){
   assert.doesNotThrow(()=>checkApprovedPublicPrices(f, block));
   assert.throws(()=>checkApprovedPublicPrices(f, block.replace('£125','£150')));
@@ -184,19 +188,19 @@ test('Public price policy rejects altered offers and prices outside the exact bi
   assert.throws(()=>checkApprovedPublicPrices('demo/index.html', block));
  }
 });
-test('Three approved packages are mandatory on each home and their price exception is exact and route-scoped',()=>{
+test('Three approved packages are mandatory on each packages page and their price exception is exact and route-scoped',()=>{
  for(const [f,block] of approvedPackageSections) {
   const home=doc(f);
   assert.equal(home.split(block).length,2,f);
   assert.doesNotThrow(()=>checkApprovedPublicPrices(f,home));
-  const prior=approvedOfferSections.get(f);
+  const prior='';
   assert.throws(()=>checkApprovedPublicPrices(f,prior+block+block));
   assert.throws(()=>checkApprovedPublicPrices(f,prior+block.replace('£500','£550')));
   assert.throws(()=>checkApprovedPublicPrices(f,prior+block.replace('6 hours','7 hours').replace('6 horas','7 horas')));
   assert.throws(()=>checkApprovedPublicPrices(f,prior+block+'<p>GBP 175</p>'));
   assert.throws(()=>checkApprovedPublicPrices('demo/index.html',block));
   const other=[...approvedPackageSections.keys()].find(x=>x!==f);
-  assert.throws(()=>checkApprovedPublicPrices(other,approvedOfferSections.get(other)+block));
+  assert.throws(()=>checkApprovedPublicPrices(other,block+approvedPackageSections.get(other)));
  }
 });
 test('Sample price exception applies only to the exact approved paragraph on its own guide',()=>{
@@ -326,9 +330,9 @@ test('Approved portfolio images are local, small, 640×440 WebP captures',()=>{
  }
 });
 
-test('All 29 canonical pages expose a route to Jersey and UK business enquiries',()=>{
+test('All 39 canonical pages expose a route to Jersey and UK business enquiries',()=>{
  const address='info@antoniopereiraweb.co.uk';
-  assert.equal(Object.keys(pages).length,29);
+  assert.equal(Object.keys(pages).length,39);
  for (const [f,route] of Object.entries(pages)) {
   const email='mailto:'+address+'?subject='+(route.startsWith('/pt/') ? 'Pedido%20de%20or%C3%A7amento' : 'Business%20project%20enquiry');
   const h=doc(f);
@@ -409,12 +413,12 @@ test('UK-wide enquiry scope is consistent without extending in-person coverage o
 
 test('Service demo copy distinguishes a fictional workflow from open project enquiries',()=>{
  const servicePages=Object.keys(pages).filter(f=>/^(?:services|pt\/servicos)\/[^/]+\/index\.html$/.test(f));
- assert.equal(servicePages.length,12);
+ assert.equal(servicePages.length,18);
  for(const f of Object.keys(pages)){
   const h=doc(f);
   assert.doesNotMatch(h,/This website is for information only|Bookings are not open|Este site é apenas informativo|As marcações estão fechadas/i,f);
   if(!servicePages.includes(f)) continue;
-  const paragraph=h.match(/<section class="hub-discovery"><div><h2>[^<]+<\/h2><p>([^<]+)/)?.[1];
+  const paragraph=h.match(/<section class="hub-discovery(?: premium-demo-call)?"><div><h2>[^<]+<\/h2><p>([^<]+)/)?.[1];
   assert.ok(paragraph,f);
   assert.match(paragraph,f.startsWith('pt/')?/demonstração usa dados fictícios e não faz marcações nem envia pedidos.*orçamento em Jersey ou no Reino Unido/:/demo uses fictional data and does not book appointments or send enquiries.*project quote in Jersey or the UK/,f);
  }
@@ -426,5 +430,18 @@ test('Approved English service metadata and early buyer enquiry',()=>{
   const html=doc(f);
   assert.ok(html.includes('<title>'+title+'</title>'),f);
   assert.ok(html.includes('<meta name="description" content="'+description+'">'),f);
+ }
+});
+
+test('FDE fictional simulations are noindex, not in sitemap, and strict local synthetic-only calculations',()=>{
+ for(const dir of ['experience/fde','pt/experimentar/fde']){
+  const h=doc(dir+'/index.html'), js=doc(dir+'/fde.js');
+  assert.match(h,/name="robots" content="noindex,nofollow"/);
+  for(const policy of ["default-src 'none'","connect-src 'none'","form-action 'none'","object-src 'none'"])assert.ok(h.includes(policy));
+  assert.doesNotMatch(h,/<(?:form|textarea|iframe|object|embed)\b|(?:type="(?:email|tel|text|password)")/i);
+  assert.doesNotMatch(js,/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|CookieStore)\b/);
+  assert.ok(!doc('sitemap.xml').includes('/'+dir+'/'));
+  assert.match(h,dir.startsWith('pt/')?/Simulação fictícia/i:/Fictional simulation/i);
+  assert.doesNotMatch(h,/PRIVATE DEMO|DEMONSTRAÇÃO PRIVADA/i);
  }
 });

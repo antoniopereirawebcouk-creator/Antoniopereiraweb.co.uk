@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; img-src 'none'; object-src 'none'">
+<title>APW | Triagem de pedidos operacionais</title>
+<link rel="stylesheet" href="./fde.css">
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="logo" aria-hidden="true">AP</span><span>Antonio Pereira Web<br><span class="muted">Laboratório de melhoria operacional</span></span></div><span class="badge">SIMULAÇÃO FICTÍCIA</span></header>
+<nav aria-label="Navegação da demonstração"><a href="/pt/experimentar/">Voltar à área de demonstrações</a><a href="/experience/fde/" lang="en-GB" hreflang="en-GB">English</a></nav><section class="hero"><p class="kicker">Engenharia aplicada · Exemplo de processo</p><h1>Menos pedidos ambíguos.<br>Próximos passos claros.</h1><p class="muted">Veja como uma pequena intervenção baseada em regras identifica instruções contraditórias e encaminha pedidos para a equipa certa, mantendo o controlo humano antes de qualquer resposta ou marcação.</p></section>
+<div class="callout"><strong>Apenas simulação fictícia.</strong> Utilize apenas dados inventados. Não são solicitados dados pessoais. Sem mensagens, marcações, integrações ou armazenamento persistente. Esta demonstração segue regras predefinidas, não é um agente de IA.</div>
+<div class="grid">
+<section class="card">
+<p class="kicker">01 / Configure o cenário</p><h2>Analisar um pedido recebido</h2>
+<label>Exemplo de pedido<select id="request"><option value="group">Reserva de grupo num restaurante</option><option value="booking">Reserva de material para evento</option><option value="delivery">Entrega ou montagem para evento</option></select></label>
+<div id="group-fields">
+<div class="formrow"><label>Número de pessoas<input id="party" type="number" inputmode="numeric" min="1" max="500" step="1" value="11"></label><label>Origem do pedido<select id="channel"><option value="reservation">Página de reservas</option><option value="contact">Página de contacto</option></select></label></div>
+<div class="formrow"><label>Página de contacto: encomenda antecipada a partir de<input id="contact" type="number" inputmode="numeric" min="1" max="500" step="1" value="12"></label><label>Página de reservas: encomenda antecipada a partir de<input id="reservation" type="number" inputmode="numeric" min="1" max="500" step="1" value="11"></label></div>
+<p class="tiny">Introduza o número mínimo de pessoas, inclusive. «Mais de 10» corresponde a 11. O exemplo contém, intencionalmente, limites contraditórios; o responsável deve confirmar a regra correta.</p>
+</div>
+<div class="formrow"><label>Disponibilidade da equipa<select id="timing"><option value="open">Com equipa / aberto</option><option value="closed">Sem equipa / fora do horário</option></select></label><label>Informações essenciais<select id="details"><option value="complete">Completas (fictícias)</option><option value="missing">Informações em falta</option></select></label></div>
+<div class="actions"><button id="run" class="primary" type="button">Analisar pedido</button><button id="scenario" type="button">Testar evento fora do horário</button><button id="reset" type="button">Repor demonstração</button></div>
+</section>
+<section class="card" aria-labelledby="decision-heading">
+<p class="kicker">02 / Explicar a decisão</p><h2 id="decision-heading">Próximo passo recomendado</h2>
+<div id="rule-results" class="flow"><div class="rule"><small>Instrução da página de contacto</small><strong id="rule-contact">—</strong></div><div class="rule"><small>Instrução da página de reservas</small><strong id="rule-reservation">—</strong></div></div>
+<div class="outcome" id="outcome" role="status" aria-live="polite"><div class="decision"><span class="decision-tag" id="tag">Análise humana</span><span class="pill" id="owner">Fila de análise</span></div><h3 id="result-title"></h3><p id="reason"></p><p class="tiny" id="draft"></p></div>
+<button id="enqueue" class="primary" type="button">Adicionar exemplo à fila de análise</button>
+<p class="tiny inline-note">Um membro da equipa analisa os factos, resolve exceções às regras e decide se responde. Nada sai desta página.</p>
+</section>
+</div>
+<div class="grid section">
+<section class="card">
+<div class="split"><div><p class="kicker">03 / Resolver exceções</p><h2>Fila de análise local</h2></div><span class="pill" id="count">0 exemplos</span></div>
+<p class="muted">Mantenha reservas, entregas e exceções às regras separadas. Assinale os exemplos analisados para os retirar da fila.</p>
+<p class="empty" id="empty">Fila vazia. Adicione um pedido fictício acima para experimentar.</p><ul class="queue" id="queue" aria-live="polite"></ul>
+<button id="clear" type="button">Limpar fila</button>
+<p class="tiny inline-note">Apenas memória da sessão: atualize ou feche esta página para eliminar todos os exemplos.</p>
+</section>
+<section class="card">
+<p class="kicker">04 / Medir, sem prometer</p><h2>Modelo ilustrativo de tempo e custo</h2>
+<p class="muted">Altere os valores fictícios para explorar o cálculo. Os valores iniciais são meramente ilustrativos, não são dados de clientes nem um orçamento.</p>
+<div class="formrow"><label>Pedidos / semana<input id="volume" type="number" inputmode="numeric" min="0" max="10000" step="1" value="30"></label><label>Custo da equipa (£/hora)<input id="rate" type="number" inputmode="decimal" min="0" max="1000" step="0.5" value="18"></label><label>Minutos por pedido: atualmente<input id="before" type="number" inputmode="decimal" min="0" max="480" step="0.5" value="10"></label><label>Minutos por pedido: proposta<input id="after" type="number" inputmode="decimal" min="0" max="480" step="0.5" value="4"></label></div>
+<div class="metrics" role="status" aria-live="polite"><div class="metric"><strong id="hours">—</strong><small id="hour-label">diferença de horas/semana</small></div><div class="metric"><strong id="value">—</strong><small id="value-label">valor do tempo da equipa/semana</small></div></div>
+<p class="tiny" id="formula">Pedidos × (minutos atuais − minutos propostos) ÷ 60 × custo horário da equipa. Diferenças negativas significam mais trabalho, não poupanças.</p>
+<p class="tiny">Equivalente bruto do tempo da equipa, não representa poupança monetária, receitas, retorno do investimento ou garantias. Exclui custos de implementação, software e manutenção. Valide comparando tempos de processamento e erros antes/depois.</p>
+</section>
+</div>
+<footer class="foot">APW consultoria independente · Protótipo com exemplos exclusivamente fictícios. Não representa qualquer empresa, regra ou disponibilidade real. Qualquer intervenção comercial deve ter o âmbito definido e ser acordada por escrito; esta página não constitui uma oferta nem um contrato.</footer>
+</main>
+
+
+<script src="./fde.js" defer></script>
+</body>
+</html>

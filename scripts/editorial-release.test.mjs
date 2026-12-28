@@ -13,7 +13,7 @@ const doc = r => r.slice(1)+'index.html';
 const site = new URL('../',import.meta.url).pathname;
 test('The two approved guides have two indexable versions, links, source evidence and no active data collection',()=>{
  const pages=new Map([['index.html',parseHtml(read('index.html'),'index.html')],['pt/index.html',parseHtml(read('pt/index.html'),'pt/index.html')],['sitemap.xml',parseXml(read('sitemap.xml'),'sitemap.xml')]]);
- for (const f of ['privacy.html','terms.html','demo/index.html','pt/demo/index.html','guides/index.html','pt/guias/index.html']) pages.set(f,parseHtml(read(f),f));
+ for (const f of ['privacy.html','terms.html','demo/index.html','pt/demo/index.html','guides/index.html','pt/guias/index.html','services/digital-transformation-packages/index.html','pt/servicos/pacotes-transformacao-digital/index.html','experience/index.html','pt/experimentar/index.html','about/index.html','pt/sobre/index.html','services/index.html','pt/servicos/index.html','services/website-repairs/index.html','pt/servicos/correcoes-websites/index.html','services/ai-receptionist-alba/index.html','pt/servicos/rececionista-virtual-alba/index.html','experience/fde/index.html','pt/experimentar/fde/index.html']) pages.set(f,parseHtml(read(f),f));
  for(const [en,pt] of routes) {
   for(const [l,r] of [['en',en],['pt',pt]]) {
    assert.ok(fs.existsSync(new URL('../'+doc(r),import.meta.url)),`missing guide ${r}`);

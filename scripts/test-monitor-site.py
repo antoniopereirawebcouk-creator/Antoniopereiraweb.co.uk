@@ -7,14 +7,56 @@ M = runpy.run_path(str(Path(__file__).with_name("monitor-site.py")))
 
 class MonitorTests(unittest.TestCase):
     def test_public_routes_are_fixed(self):
-        self.assertEqual(len(M["PAGES"]), 29)
+        self.assertEqual(len(M["PAGES"]), 39)
         self.assertEqual(len(M["GUIDES"]), 8)
-        self.assertEqual(len(M["SERVICES"]), 14)
+        self.assertEqual(len(M["SERVICES"]), 20)
         self.assertIn("/services/seo-services-jersey/", M["PAGES"])
         self.assertIn("/pt/servicos/servicos-seo-jersey/", M["PAGES"])
-        self.assertEqual(len(set(M["PAGES"])), 29)
+        self.assertEqual(len(set(M["PAGES"])), 39)
         for route in M["PAGES"]:
             self.assertNotRegex(route, r"admin|api|oauth")
+
+    def test_fde_is_allowlisted_as_noncanonical_and_strict_local_simulation(self):
+        root = Path(__file__).resolve().parents[1]
+        for route in ("/experience/fde/", "/pt/experimentar/fde/"):
+            with self.subTest(route=route):
+                self.assertIn(route, M["TARGETS"])
+                self.assertNotIn(route, M["PAGES"])
+                self.assertNotIn(route, (root / "sitemap.xml").read_text())
+                path = root / route.strip("/")
+                source = (path / "index.html").read_bytes()
+                doc = M["parse"](source)
+                self.assertEqual(M["audit_page"](route, doc), set())
+                self.assertEqual(M["audit_links"](route, doc, {}), set())
+                for altered in (
+                    source.replace(b"noindex,nofollow", b"index,follow"),
+                    source.replace(b"connect-src 'none'", b"connect-src *"),
+                    source.replace(b"type=\"number\"", b"type=\"text\""),
+                    source.replace(b'max="500"', b'max="999999"'),
+                    source.replace(b'<select id="request">', b'<select id="request" name="personal">'),
+                    source.replace(b'<button id="run"', b'<button onclick="fetch(123)" id="run"'),
+                    source + b'<form action="https://example.invalid"></form>',
+                    source.replace(b'./fde.js', b'https://example.invalid/fde.js'),
+                ):
+                    bad = M["parse"](altered)
+                    self.assertTrue(M["audit_page"](route, bad) or M["audit_links"](route, bad, {}))
+                for suffix in ("fde.css", "fde.js"):
+                    asset = route + suffix
+                    self.assertIn(asset, M["TARGETS"])
+                    body = (path / suffix).read_bytes()
+                    self.assertEqual(M["audit_fde_asset"](asset, body), set())
+                    self.assertTrue(M["audit_fde_asset"](asset, body + b"\nfetch('https://example.invalid')"))
+
+    def test_monitor_routes_preserve_all_linked_html_and_assets(self):
+        root = Path(__file__).resolve().parents[1]
+        documents = {}
+        for route in (*M["PAGES"], *M["FDE_PAGES"]):
+            path = root / (route.lstrip("/") + ("index.html" if route.endswith("/") else ""))
+            documents[route] = M["parse"](path.read_bytes())
+        for route, doc in documents.items():
+            with self.subTest(route=route):
+                self.assertEqual(M["audit_page"](route, doc), set())
+                self.assertEqual(M["audit_links"](route, doc, documents), set())
 
     def test_voice_demo_route_and_safeguards(self):
         route = "/voice-agent-demo/"
@@ -67,7 +109,7 @@ class MonitorTests(unittest.TestCase):
                             block.replace("</section>", "<p>£175</p></section>"),
                             block+"<p>175 GBP</p>", block+'<a href="#pricing">Legacy pricing</a>'):
                 self.assertIn(fail, audit(route, M["parse"](changed.encode())))
-            other_home = "/pt/" if route == "/" else "/"
+            other_home = next(p for p in sections if p != route)
             for other in (other_home, "/demo/"):
                 self.assertIn(fail, audit(other, M["parse"](block.encode())))
 
@@ -85,7 +127,7 @@ class MonitorTests(unittest.TestCase):
                             block+'<p>175 GBP</p>'):
                 self.assertIn(price_fail, audit(route, parse(source.replace(block, changed).encode())))
             self.assertIn(section_fail, audit(route, parse(source.replace(block, "").encode())))
-            other = "/pt/" if route == "/" else "/"
+            other = next(p for p in M["APPROVED_PACKAGE_SECTIONS"] if p != route)
             self.assertIn(price_fail, audit(other, parse(block.encode())))
             self.assertIn(price_fail, audit("/demo/", parse(block.encode())))
 
@@ -217,7 +259,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
-        pages = M["PAGES"]
+        pages = (*M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"])
         expected = dict.fromkeys(("/sitemap.xml", *pages), b"new")
         replies = iter([b"old", b"new", b"new"])
         notices = []
@@ -235,12 +277,12 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(len(notices), 2)
 
     def test_permanent_deploy_error_fails(self):
-        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"]), b"new")
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"]), b"new")
         self.assertEqual(M["deployment_status"](expected, lambda _: (b"old", 0), attempts=2,
                          sleep=lambda _: None), (False, (("/sitemap.xml", "RELEASE_BYTES_DIFFER"),)))
 
     def test_deploy_does_not_defer_security_fault(self):
-        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"]), b"new")
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"]), b"new")
         def get(route):
             if route == "/sitemap.xml":
                 return b"new", 0
