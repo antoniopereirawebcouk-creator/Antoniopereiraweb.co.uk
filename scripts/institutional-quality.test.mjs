@@ -23,7 +23,7 @@ const site='https://antoniopereiraweb.co.uk';
 const cleanHtml=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ');
 const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','CNAME','app.js','apw-mark.svg','favicon.svg','fonts/OFL.txt','fonts/manrope.woff2','legal.css','media/apw-architecture.webp','media/apw-intro.mp4','media/apw-poster.webp','media/bento-ai.webp','media/bento-automation.webp','media/bento-visibility.webp','media/bento-web.webp','styles.css','guide.css','guides/close-out-checklist.js','guides/close-out-checklist.css','demo/demo.js','demo/demo.css','voice-agent-demo/receptionist.js','voice-agent-demo/receptionist.css','favicon.ico','apple-touch-icon.png','android-chrome-192x192.png','android-chrome-512x512.png','site.webmanifest','media/apw-social-card.png'];
 const portfolioAssets = ['cleaning','construction','garage'].flatMap(sector => ['', '-pt'].map(suffix => `assets/portfolio/${sector}${suffix}.webp`));
-staticFiles.push(...portfolioAssets);
+staticFiles.push(...portfolioAssets,'commercial-packages-v1.css');
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));

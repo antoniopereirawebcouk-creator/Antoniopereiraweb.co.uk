@@ -20,12 +20,14 @@ for(const [filename,expected] of sections){
   assert.equal((block.match(/<article class="package-card(?: package-featured)?"/g)||[]).length,3);
   assert.equal((block.match(/href="#consultation"/g)||[]).length,3);
   assert.doesNotMatch(block,/<(?:form|input|select|textarea|script|iframe)|https?:|mailto:|target=|checkout|stripe|paypal|\bon[a-z]+=|style=/i);
+  assert.equal(html.split('href="/commercial-packages-v1.css"').length,2);
   assert.match(html,/id="fixed-offers"/);assert.match(html,/£125/);assert.match(html,/£150/);
   assert.match(html,/connect-src 'none'/);assert.match(html,/form-action 'none'/);
  });
 }
 test('package styling uses bounded flexible grid and narrow-phone stack, with existing site colours and touch targets',()=>{
- const css=read('styles.css');
+ const css=read('commercial-packages-v1.css');
+ assert.doesNotMatch(read('styles.css'),/\.package-grid\{/);
  assert.match(css,/\.package-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:860px\)\{[^}]*\.package-grid\{grid-template-columns:1fr\}/);
  assert.match(css,/\.package-card\{[^}]*min-width:0/);
