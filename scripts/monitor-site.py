@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only HTTPS contract monitor for the APW institutional public release."""
 import concurrent.futures
+import hashlib
 from pathlib import Path
 import re
 import ssl
@@ -28,15 +29,16 @@ GUIDE_SOURCES = {
     for number in ("7091", "3038177", "3474122") for lang in ("en-GB", "pt-PT")
 } | {"https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
      "https://support.google.com/webmasters/answer/7576553"}
-ASSETS = ("/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+ASSETS = ("/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/commercial-packages-v1.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
 PORTFOLIO = tuple(f"/assets/portfolio/{sector}{suffix}.webp" for sector in ("cleaning", "construction", "garage") for suffix in ("", "-pt"))
 SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
-MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024,
+MAX = {**dict.fromkeys(PAGES, 96*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024, "/commercial-packages-v1.css": 16*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
+PACKAGES_CSS_HASH = "dcafd0aa033ce5328ed352b138ecb8a17afe377b6ac0fa51b6c3dfd1232d719c"
 APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry'
 APPROVED_ENQUIRY_MAILTO_PT = 'mailto:info@antoniopereiraweb.co.uk?subject=Pedido%20de%20or%C3%A7amento'
 APPROVED_WHATSAPP = {'en': 'https://wa.me/447700704591?text=Hi%2C%20I%E2%80%99d%20like%20to%20discuss%20a%20project%20for%20my%20business.', 'pt': 'https://wa.me/447700704591?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20sobre%20um%20projeto%20para%20a%20minha%20empresa.'}
@@ -303,6 +305,8 @@ def audit_page(route, doc):
     if route in APPROVED_PACKAGE_SECTIONS and '<main id="main"' in doc.source:
         if doc.source.count(APPROVED_PACKAGE_SECTIONS[route]) != 1:
             issues.add(("FUNCTION", "APPROVED_PACKAGES_MISSING_OR_CHANGED"))
+        if doc.source.count('<link rel="stylesheet" href="/commercial-packages-v1.css">') != 1:
+            issues.add(("FUNCTION", "APPROVED_PACKAGES_STYLE_MISSING"))
     if POSTCODE.search(txt):
         issues.add(("LEGAL", "POSTCODE_REVIEW"))
     if route in PAIRS:
@@ -490,6 +494,8 @@ def main():
                     issues.add((path, "PERFORMANCE", "SLOW_TWICE"))
                 if len(content) > MAX.get(path, 256*1024):
                     issues.add((path, "PERFORMANCE", "SIZE_BUDGET"))
+                if path == "/commercial-packages-v1.css" and hashlib.sha256(content).hexdigest() != PACKAGES_CSS_HASH:
+                    issues.add((path, "FUNCTION", "PACKAGE_STYLESHEET_DIGEST_MISMATCH"))
                 if path in PAGES:
                     docs[path] = parse(content)
             except Fault as e:

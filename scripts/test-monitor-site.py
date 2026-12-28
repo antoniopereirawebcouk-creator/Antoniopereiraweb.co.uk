@@ -89,6 +89,18 @@ class MonitorTests(unittest.TestCase):
             self.assertIn(price_fail, audit(other, parse(block.encode())))
             self.assertIn(price_fail, audit("/demo/", parse(block.encode())))
 
+    def test_versioned_package_stylesheet_exists_is_monitored_and_required(self):
+        import hashlib
+        root = Path(__file__).resolve().parents[1]
+        style = "/commercial-packages-v1.css"
+        self.assertIn(style, M["ASSETS"])
+        self.assertEqual(hashlib.sha256((root / style.lstrip("/")).read_bytes()).hexdigest(), M["PACKAGES_CSS_HASH"])
+        missing = ("FUNCTION", "APPROVED_PACKAGES_STYLE_MISSING")
+        for route in M["APPROVED_PACKAGE_SECTIONS"]:
+            source = (root / route.strip("/") / "index.html").read_bytes()
+            self.assertNotIn(missing, M["audit_page"](route, M["parse"](source)))
+            self.assertIn(missing, M["audit_page"](route, M["parse"](source.replace(b'<link rel="stylesheet" href="/commercial-packages-v1.css">', b""))))
+
     def test_sample_contact_and_price_exceptions_are_narrow(self):
         root = Path(__file__).resolve().parents[1]
         price_fail = ("SECURITY", "PRICE_OR_LEGACY_NAV")
