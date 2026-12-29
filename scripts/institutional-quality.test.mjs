@@ -4,6 +4,7 @@ import './voice-agent-demo.test.mjs';
 import './cleaning-closeout.test.mjs';
 import './premium-deep-links.test.mjs';
 import './premium-home.test.mjs';
+import './cinematic-motion.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ const staticFiles=[...Object.keys(pages),'404.html','robots.txt','sitemap.xml','
 const portfolioAssets = ['cleaning','construction','garage'].flatMap(sector => ['', '-pt'].map(suffix => `assets/portfolio/${sector}${suffix}.webp`));
 const fdeDemoFiles=['experience/fde','pt/experimentar/fde'].flatMap(dir=>['index.html','fde.css','fde.js'].map(file=>dir+'/'+file));
 const servicePhotoAssets = ['media/premium-service-seo.webp','media/premium-service-alba.webp','media/premium-service-repairs.webp','media/premium-service-packages.webp','media/premium-service-web.webp','media/premium-service-automation.webp','media/premium-service-crm.webp','media/premium-service-ai.webp'];
-staticFiles.push(...portfolioAssets,...servicePhotoAssets,'commercial-packages-v1.css','premium-redesign-v1.css',...fdeDemoFiles);
+staticFiles.push(...portfolioAssets,...servicePhotoAssets,'commercial-packages-v1.css','premium-redesign-v1.css','premium-motion-v2.css','premium-motion-v2.js','apw-cinema.css','apw-cinema.js',...fdeDemoFiles);
 // Explicit APW_SITE checks the exact staged artifact; default stages from checkout.
 if (!root) {
  const source=fileURLToPath(new URL('../',import.meta.url));

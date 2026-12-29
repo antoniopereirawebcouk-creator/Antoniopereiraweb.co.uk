@@ -39,14 +39,21 @@ FDE_HASHES = {
     "/pt/experimentar/fde/fde.js": "0e7b6a391fc859b78aee610b2227ba159fea7e500a1225789128c78ee488d554",
     **{route + "fde.css": "4136ec01523c9a1a07907776336940d2db5212e1518e5c23c517a86b86d484ff" for route in FDE_PAGES},
 }
-ASSETS = (*FDE_ASSETS, "/fonts/manrope.woff2", "/premium-redesign-v1.css", "/media/premium-service-seo.webp", "/media/premium-service-alba.webp", "/media/premium-service-repairs.webp", "/media/premium-service-packages.webp", "/media/premium-service-web.webp", "/media/premium-service-automation.webp", "/media/premium-service-crm.webp", "/media/premium-service-ai.webp", "/media/bento-web.webp", "/media/bento-visibility.webp", "/media/bento-ai.webp", "/media/bento-automation.webp", "/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/commercial-packages-v1.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
+MOTION_HASHES = {
+    "/premium-motion-v2.css": "22325a76fb8af57ea7c2ea55877c84ef9d8c6abb56b0be39343323b0241ccb27",
+    "/premium-motion-v2.js": "3c60b81b12fb555f9247c1bda1cec80444e0314a30771317fbe5511a985eaa84",
+    "/apw-cinema.css": "147d7793761e19f74d16e1f83ad04812fd97fd660a8ec365eb76f3bf56560faf",
+    "/apw-cinema.js": "e02ccb1591081b20a1177f8cca4ccbf2e8e04fdf580c55dc47fa9c04b0302b19",
+}
+MOTION_ASSETS = tuple(MOTION_HASHES)
+ASSETS = (*FDE_ASSETS, *MOTION_ASSETS, "/fonts/manrope.woff2", "/premium-redesign-v1.css", "/media/premium-service-seo.webp", "/media/premium-service-alba.webp", "/media/premium-service-repairs.webp", "/media/premium-service-packages.webp", "/media/premium-service-web.webp", "/media/premium-service-automation.webp", "/media/premium-service-crm.webp", "/media/premium-service-ai.webp", "/media/bento-web.webp", "/media/bento-visibility.webp", "/media/bento-ai.webp", "/media/bento-automation.webp", "/voice-agent-demo/receptionist.js", "/voice-agent-demo/receptionist.css", "/guides/close-out-checklist.js", "/guides/close-out-checklist.css", "/guide.css", "/app.js", "/styles.css", "/commercial-packages-v1.css", "/demo/demo.js", "/demo/demo.css", "/legal.css",
           "/favicon.svg", "/apw-mark.svg", "/media/apw-intro.mp4", "/media/apw-poster.webp",
           "/media/apw-architecture.webp", "/favicon.ico", "/apple-touch-icon.png",
           "/site.webmanifest", "/android-chrome-192x192.png", "/android-chrome-512x512.png")
 PORTFOLIO = tuple(f"/assets/portfolio/{sector}{suffix}.webp" for sector in ("cleaning", "construction", "garage") for suffix in ("", "-pt"))
 SOCIAL_CARD = "/media/apw-social-card.png"
 TARGETS = (*PAGES, *FDE_PAGES, "/robots.txt", "/sitemap.xml", *ASSETS, *PORTFOLIO)
-MAX = {**dict.fromkeys((*PAGES, *FDE_PAGES), 96*1024), **dict.fromkeys(FDE_ASSETS, 64*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024, "/commercial-packages-v1.css": 16*1024,
+MAX = {**dict.fromkeys((*PAGES, *FDE_PAGES), 96*1024), **dict.fromkeys(FDE_ASSETS, 64*1024), **dict.fromkeys(MOTION_ASSETS, 24*1024), **dict.fromkeys(PORTFOLIO, 36000), "/styles.css": 128*1024, "/commercial-packages-v1.css": 16*1024,
        "/media/apw-intro.mp4": 2*1024*1024}
 PACKAGES_CSS_HASH = "dcafd0aa033ce5328ed352b138ecb8a17afe377b6ac0fa51b6c3dfd1232d719c"
 APPROVED_ENQUIRY_MAILTO = 'mailto:info@antoniopereiraweb.co.uk?subject=Business%20project%20enquiry'
@@ -416,6 +423,12 @@ def audit_page(route, doc):
             issues.add(("SECURITY", "META_REDIRECT"))
     approved_email = APPROVED_ENQUIRY_MAILTO_PT if route.startswith('/pt/') else APPROVED_ENQUIRY_MAILTO
     if route in {"/", "/pt/"}:
+        if any(doc.source.count(marker) != 1 for marker in (
+            'id="cinema-alba"', 'id="cinema-products-title"',
+            '<link rel="stylesheet" href="/apw-cinema.css">', '<script src="/apw-cinema.js" defer></script>',
+            '<link rel="stylesheet" href="/premium-motion-v2.css">', '<script src="/premium-motion-v2.js" defer></script>'
+        )):
+            issues.add(("FUNCTION", "APPROVED_CINEMATIC_HOME_MISSING"))
         demo = "/demo/" if route == "/" else "/pt/demo/"
         anchors = {ref.split("#")[0] for tag, _, ref in doc.refs if tag == "a"}
         experience = "/experience/" if route == "/" else "/pt/experimentar/"
@@ -529,7 +542,7 @@ def exit_status(issues):
 
 def deployment_status(expected, get, attempts=8, pause=12, sleep=time.sleep):
     """Wait for actual release bytes, not for a marker shared by older deploys."""
-    routes = ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS)
+    routes = ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS, *MOTION_ASSETS)
     for attempt in range(1, attempts + 1):
         waiting = []
         for route in routes:
@@ -558,7 +571,7 @@ def deployment_status(expected, get, attempts=8, pause=12, sleep=time.sleep):
 def gate():
     root = Path(__file__).resolve().parents[1]
     expected = {route: (root / (route.lstrip("/") + ("index.html" if route.endswith("/") else ""))).read_bytes()
-                for route in ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS)}
+                for route in ("/sitemap.xml", *PAGES, *FDE_PAGES, *FDE_ASSETS, *MOTION_ASSETS)}
     def bounded_fetch(route):
         return fetch(route, timeout=5)
     # Parallelise the bounded read set to keep the verification within the job timeout.
@@ -591,6 +604,8 @@ def main():
                     issues.add((path, "PERFORMANCE", "SLOW_TWICE"))
                 if len(content) > MAX.get(path, 256*1024):
                     issues.add((path, "PERFORMANCE", "SIZE_BUDGET"))
+                if path in MOTION_HASHES and hashlib.sha256(content).hexdigest() != MOTION_HASHES[path]:
+                    issues.add((path, "FUNCTION", "MOTION_ASSET_DIGEST_MISMATCH"))
                 if path == "/commercial-packages-v1.css" and hashlib.sha256(content).hexdigest() != PACKAGES_CSS_HASH:
                     issues.add((path, "FUNCTION", "PACKAGE_STYLESHEET_DIGEST_MISMATCH"))
                 if path in (*PAGES, *FDE_PAGES):

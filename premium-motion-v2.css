@@ -1,0 +1,93 @@
+/* native progressive motion layer; no structural changes. */
+.premium-page{
+  --motion-ink:#142b44;--motion-blue:#1d5e80;--motion-line:#bed3dd;
+  --motion-ease:cubic-bezier(.22,.74,.26,1);
+}
+.premium-page .premium-hero{
+  position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 18%,#e5f1f6aa 0%,transparent 65%);
+}
+.premium-page .premium-card.card-alba,
+.premium-page .premium-card.card-ai{
+  border-color:var(--motion-line);
+  box-shadow:0 8px 26px #142b4410;
+}
+.premium-page .card-alba .premium-card-image,
+.premium-page .card-ai .premium-card-image{
+  position:relative;
+  background:#142b44;
+}
+.premium-page .card-alba .premium-card-image::after,
+.premium-page .card-ai .premium-card-image::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border:1px solid #ffffff22;
+  box-shadow:inset 0 -18px 28px #1026411c;
+}
+.premium-page .premium-feature{overflow:hidden;background:linear-gradient(135deg,#edf4f7,#e6eef3)}
+.premium-page .premium-detail-hero img{box-shadow:0 18px 42px #142b4425}
+.premium-page .premium-demo-grid .proof-card{box-shadow:0 8px 24px #142b440d}
+.premium-page .premium-card:focus-visible,.premium-page .proof-link:focus-visible{
+  outline:3px solid #17608c;outline-offset:4px;
+}
+@media(prefers-reduced-motion:no-preference){
+  /* Never hide content waiting for JS or an observer. All movement is finite. */
+  .premium-page .motion-enter{animation:apw-enter .52s var(--motion-ease) both}
+  @keyframes apw-enter{from{transform:translateY(9px)}to{transform:translateY(0)}}
+  .premium-page .motion-enter:focus-within{animation:none}
+  .premium-page .premium-card,.premium-page .premium-button,.premium-page .premium-demo-grid .proof-card{
+    transition:transform .28s var(--motion-ease),box-shadow .28s var(--motion-ease),border-color .24s ease,background-color .24s ease;
+  }
+  .premium-page .premium-card-image img,.premium-page .proof-media img{
+    transition:transform .54s var(--motion-ease);
+  }
+  .premium-page .premium-card-link span,.premium-page .proof-action span{
+    display:inline-block;transition:transform .25s var(--motion-ease)
+  }
+  .premium-page .premium-button:active{transform:translateY(1px)}
+  @media(hover:hover) and (pointer:fine) and (min-width:760px){
+    .premium-page .premium-card:hover{
+      transform:perspective(1000px) translateY(-5px) rotateX(1deg);
+      box-shadow:0 20px 42px #142b441c;border-color:#bccedb;
+    }
+    .premium-page .premium-card:hover .premium-card-image img,
+    .premium-page .proof-card:hover .proof-media img{transform:scale(1.035)}
+    .premium-page .premium-card:hover .premium-card-link span,
+    .premium-page .proof-card:hover .proof-action span{transform:translateX(3px)}
+    .premium-page .premium-demo-grid .proof-card:hover{transform:translateY(-4px);box-shadow:0 16px 30px #142b4419}
+    .premium-page .premium-button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #142b441c}
+  }
+  /* Optional browser-native scroll motion, restrained to contained feature media.
+     No JS scroll handlers, no layout reads, no animation on touch. */
+  @supports(animation-timeline:view()){
+    @media(hover:hover) and (pointer:fine) and (min-width:900px){
+      .premium-page .premium-feature img{
+        animation:apw-feature-travel linear both;
+        animation-timeline:view();animation-range:entry 0% exit 100%;
+      }
+      @keyframes apw-feature-travel{from{transform:translateY(4px)}to{transform:translateY(-4px)}}
+    }
+  }
+  /* Browser-native cross-document transitions, no link interception. Unsupported
+     browsers continue with ordinary instantaneous navigation. */
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:apw-page-out .14s ease both}
+  ::view-transition-new(root){animation:apw-page-in .20s ease both}
+  @keyframes apw-page-out{to{opacity:.96}}
+  @keyframes apw-page-in{from{opacity:.98}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  .premium-page .motion-enter,.premium-page .premium-feature img,
+  .premium-page .premium-card,.premium-page .premium-button,
+  .premium-page .proof-card,.premium-page .premium-card-image img,.premium-page .proof-media img,
+  .premium-page .premium-card-link span,.premium-page .proof-action span{
+    animation:none!important;transition:none!important;transform:none!important
+  }
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}
+@media(max-width:759px),(hover:none),(pointer:coarse){
+  .premium-page .premium-card:hover,.premium-page .premium-demo-grid .proof-card:hover,.premium-page .premium-button:hover,
+  .premium-page .premium-card:hover .premium-card-image img,.premium-page .proof-card:hover .proof-media img{
+    transform:none;
+  }
+}
