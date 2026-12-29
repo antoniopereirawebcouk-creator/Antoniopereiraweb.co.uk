@@ -582,7 +582,7 @@ def gate():
                 cache.clear()
                 return bounded_fetch(route)
             if not cache:
-                cache.update({p: pool.submit(bounded_fetch, p) for p in (*PAGES, *FDE_PAGES, *FDE_ASSETS)})
+                cache.update({p: pool.submit(bounded_fetch, p) for p in (*PAGES, *FDE_PAGES, *FDE_ASSETS, *MOTION_ASSETS)})
             return cache[route].result()
         ok, findings = deployment_status(expected, fetch_release)
     if not ok:

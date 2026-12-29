@@ -268,6 +268,22 @@ class MonitorTests(unittest.TestCase):
             self.assertIn(route, M["ASSETS"])
             self.assertEqual(M["MOTION_HASHES"][route], hashlib.sha256((Path(__file__).resolve().parents[1] / route.lstrip("/")).read_bytes()).hexdigest())
 
+    def test_gate_fetches_all_motion_assets_in_parallel_cache(self):
+        root = Path(__file__).resolve().parents[1]
+        seen = []
+        def fake_fetch(route, timeout=5):
+            seen.append(route)
+            local = root / (route.lstrip("/") + ("index.html" if route.endswith("/") else ""))
+            return local.read_bytes(), 0
+        namespace = M["gate"].__globals__
+        original = namespace["fetch"]
+        namespace["fetch"] = fake_fetch
+        try:
+            self.assertEqual(M["gate"](), 0)
+        finally:
+            namespace["fetch"] = original
+        self.assertEqual(set(seen), {"/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"], *M["MOTION_ASSETS"]})
+
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
         pages = (*M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"], *M["MOTION_ASSETS"])
