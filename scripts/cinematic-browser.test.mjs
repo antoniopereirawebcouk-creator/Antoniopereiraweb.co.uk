@@ -43,7 +43,7 @@ for(const [engine,browserType] of [['Chromium',chromium],['WebKit',webkit]]){
      const frameData=[];
      for(const p of [0,.5,1]){
       await page.evaluate(p=>{const el=document.querySelector('.cinema-story'),stage=el.querySelector('.cinema-stage');const y=window.scrollY+el.getBoundingClientRect().top-74+(el.getBoundingClientRect().height-stage.getBoundingClientRect().height)*p;window.scrollTo(0,y)},p);
-      await page.waitForFunction(p=>Math.abs(Number(document.querySelector('.cinema-story').style.getPropertyValue('--apw-p'))-p)<.03,p);
+      await page.waitForFunction(p=>{const el=document.querySelector('.cinema-story'),progress=el.style.getPropertyValue('--apw-p'),c=el.querySelector('canvas');if(!progress||Math.abs(Number(progress)-p)>=.03||!el.querySelector('.cinema-visual').classList.contains('cinema-rendered'))return false;const ctx=c.getContext('2d');return c.width>10&&c.height>10&&ctx.getImageData(Math.floor(c.width*.51),Math.floor(c.height*.5),1,1).data[3]>0},p);
       const d=await page.evaluate(()=>{const el=document.querySelector('.cinema-story'),c=el.querySelector('canvas'),r=c.getBoundingClientRect(),ctx=c.getContext('2d'),data=ctx.getImageData(Math.floor(c.width*.51),Math.floor(c.height*.5),1,1).data;return {stage:el.dataset.stage,p:Number(el.style.getPropertyValue('--apw-p')),w:r.width,h:r.height,pixel:Array.from(data),sticky:getComputedStyle(el.querySelector('.cinema-stage')).position,overflow:document.documentElement.scrollWidth>window.innerWidth+2}});
       assert.equal(d.sticky,'sticky');assert(d.w>=200&&d.h>=180);assert(d.pixel[3]>0,'canvas should render nontransparent sphere');assert(!d.overflow);frameData.push(d);
      }

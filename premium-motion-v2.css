@@ -67,23 +67,19 @@
       @keyframes apw-feature-travel{from{transform:translateY(4px)}to{transform:translateY(-4px)}}
     }
   }
-  /* Browser-native cross-document transitions, no link interception. Unsupported
-     browsers continue with ordinary instantaneous navigation. */
-  @view-transition{navigation:auto}
-  ::view-transition-old(root){animation:apw-page-out .14s ease both}
-  ::view-transition-new(root){animation:apw-page-in .20s ease both}
-  @keyframes apw-page-out{to{opacity:.96}}
+  /* Finite page-entry fade: no cross-document ViewTransition promise or
+     navigation delay. Works with static pages and strict CSP. */
+  .premium-page main{animation:apw-page-in .20s ease both}
   @keyframes apw-page-in{from{opacity:.98}to{opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){
-  @view-transition{navigation:none}
   .premium-page .motion-enter,.premium-page .premium-feature img,
   .premium-page .premium-card,.premium-page .premium-button,
   .premium-page .proof-card,.premium-page .premium-card-image img,.premium-page .proof-media img,
   .premium-page .premium-card-link span,.premium-page .proof-action span{
     animation:none!important;transition:none!important;transform:none!important
   }
-  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+  .premium-page main{animation:none!important}
 }
 @media(max-width:759px),(hover:none),(pointer:coarse){
   .premium-page .premium-card:hover,.premium-page .premium-demo-grid .proof-card:hover,.premium-page .premium-button:hover,

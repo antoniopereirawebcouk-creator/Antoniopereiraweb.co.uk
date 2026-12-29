@@ -40,7 +40,7 @@ FDE_HASHES = {
     **{route + "fde.css": "4136ec01523c9a1a07907776336940d2db5212e1518e5c23c517a86b86d484ff" for route in FDE_PAGES},
 }
 MOTION_HASHES = {
-    "/premium-motion-v2.css": "22325a76fb8af57ea7c2ea55877c84ef9d8c6abb56b0be39343323b0241ccb27",
+    "/premium-motion-v2.css": "f25a7ceca5e1226c5b60b2e13853319364e80d3c341c0deee50f0cf1acf7da2b",
     "/premium-motion-v2.js": "3c60b81b12fb555f9247c1bda1cec80444e0314a30771317fbe5511a985eaa84",
     "/apw-cinema.css": "147d7793761e19f74d16e1f83ad04812fd97fd660a8ec365eb76f3bf56560faf",
     "/apw-cinema.js": "e02ccb1591081b20a1177f8cca4ccbf2e8e04fdf580c55dc47fa9c04b0302b19",
