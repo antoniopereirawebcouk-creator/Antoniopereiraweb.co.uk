@@ -30,3 +30,12 @@ jobs:
 
       - name: Verify the approved bilingual editorial release
         run: node --test scripts/editorial-release.test.mjs scripts/guides-navigation.test.mjs
+
+      - name: Install pinned Playwright browser test dependency (public standard runner)
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.62.1
+
+      - name: Install Chromium and WebKit for cross-engine verification
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Verify desktop and mobile viewport cinematic journeys
+        run: node --test scripts/cinematic-browser.test.mjs
