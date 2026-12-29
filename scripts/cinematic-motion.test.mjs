@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const script=fs.readFileSync(new URL("../apw-cinema.js",import.meta.url),"utf8");const g={};vm.runInNewContext(script,g);const a=g.APWCinema;
+const f0=a.frame(0),f5=a.frame(.5),f1=a.frame(1);
+assert.deepEqual([f0.stage,f5.stage,f1.stage],[0,2,3]);assert.equal(a.storyProgress(74,2400,700),0);assert.equal(a.storyProgress(74-850,2400,700),.5);assert.equal(a.storyProgress(74-1700,2400,700),1);
+assert.equal(a.storyProgress(1000,2400,700),0);assert.equal(a.storyProgress(-9999,2400,700),1);
+assert.notEqual(f0.phase,f5.phase);assert.notEqual(f5.phase,f1.phase);assert.notEqual(f0.ribbonTilt,f1.ribbonTilt);assert.notEqual(f0.hue,f1.hue);
+assert.equal(a.productProgress(800,300,800),0);assert.equal(a.productProgress(250,300,800),.5);assert.equal(a.productProgress(-300,300,800),1);
+const ops=[];const grad={addColorStop:(...x)=>ops.push(x)};const fake=new Proxy({createRadialGradient:()=>grad,createLinearGradient:()=>grad},{get:(t,k)=>k in t?t[k]:(...x)=>ops.push([k,...x]),set:(t,k,v)=>{ops.push([k,v]);return true}});
+function render(p){ops.length=0;a.drawOrb(fake,640,480,p);return JSON.stringify(ops)}const r0=render(0),r5=render(.5),r1=render(1);assert(r0.length>10000);assert.notEqual(r0,r5);assert.notEqual(r5,r1);
+console.log("Actual progress API: scroll 0/.5/1 -> stage 0/2/3, independent ribbon phase, light hue, mesh projection and draw operations vary. Product 0/.5/1. Canvas render traces distinct.");
+// Real browser-scroll callback harness, including touch-style passive scroll and reduced motion.
+let tick,scroll,mediaChange,resize;const vars={};const story={dataset:{},style:{setProperty:(k,v)=>{vars[k]=v}},classList:{toggle(){}},querySelector:()=>null,getBoundingClientRect:()=>({top:story.top,height:2400,bottom:story.top+2400}),top:74};
+const stage={getBoundingClientRect:()=>({height:700})},visual={getBoundingClientRect:()=>({width:360,height:270}),classList:{add(){},remove(){}}},canvas={getContext:()=>null};
+story.querySelector=s=>s===".cinema-orb"?canvas:s===".cinema-visual"?visual:s===".cinema-stage"?stage:null;
+const preference={matches:false,addEventListener:(k,fn)=>mediaChange=fn};
+const w={matchMedia:()=>preference,innerHeight:800,addEventListener:(k,fn,opt)=>{if(k==="scroll"){assert.equal(opt.passive,true);scroll=fn}if(k==="resize")resize=fn}};
+const d={querySelectorAll:s=>s===".cinema-story"?[story]:[]};const env={window:w,document:d,requestAnimationFrame:f=>{tick=f}};vm.runInNewContext(script,env);
+tick();assert.equal(story.dataset.stage,"0");story.top=-776;scroll();tick();assert.equal(story.dataset.stage,"2");assert.equal(vars["--apw-p"],"0.5000");story.top=-1626;scroll();tick();assert.equal(story.dataset.stage,"3");assert.equal(vars["--apw-p"],"1.0000");preference.matches=true;mediaChange();tick=null;scroll();assert.equal(tick,null);console.log("Passive scroll event integration: start/middle/end, reduced-motion disables frame scheduling.");

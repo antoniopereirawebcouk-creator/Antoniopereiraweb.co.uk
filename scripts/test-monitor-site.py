@@ -1,5 +1,6 @@
 """Offline release-monitor regressions. Run with python3 scripts/test-monitor-site.py."""
 import runpy
+import hashlib
 import unittest
 from pathlib import Path
 M = runpy.run_path(str(Path(__file__).with_name("monitor-site.py")))
@@ -257,9 +258,19 @@ class MonitorTests(unittest.TestCase):
         self.assertIn(fail, audit("/demo/",link(links["en"]+"&x=2"),{}))
         self.assertIn(fail, audit("/privacy.html",link(links["en"]),{}))
 
+    def test_cinematic_home_and_motion_assets(self):
+        for route, name in (("/", "index.html"), ("/pt/", "pt/index.html")):
+            source = (Path(__file__).resolve().parents[1] / name).read_bytes()
+            issue = ("FUNCTION", "APPROVED_CINEMATIC_HOME_MISSING")
+            self.assertNotIn(issue, M["audit_page"](route, M["parse"](source)))
+            self.assertIn(issue, M["audit_page"](route, M["parse"](source.replace(b'<script src="/apw-cinema.js" defer></script>', b""))))
+        for route in M["MOTION_ASSETS"]:
+            self.assertIn(route, M["ASSETS"])
+            self.assertEqual(M["MOTION_HASHES"][route], hashlib.sha256((Path(__file__).resolve().parents[1] / route.lstrip("/")).read_bytes()).hexdigest())
+
     def test_deploy_waits_for_new_sitemap_and_all_pages(self):
         rev = M["deployment_status"]
-        pages = (*M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"])
+        pages = (*M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"], *M["MOTION_ASSETS"])
         expected = dict.fromkeys(("/sitemap.xml", *pages), b"new")
         replies = iter([b"old", b"new", b"new"])
         notices = []
@@ -277,12 +288,12 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(len(notices), 2)
 
     def test_permanent_deploy_error_fails(self):
-        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"]), b"new")
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"], *M["MOTION_ASSETS"]), b"new")
         self.assertEqual(M["deployment_status"](expected, lambda _: (b"old", 0), attempts=2,
                          sleep=lambda _: None), (False, (("/sitemap.xml", "RELEASE_BYTES_DIFFER"),)))
 
     def test_deploy_does_not_defer_security_fault(self):
-        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"]), b"new")
+        expected = dict.fromkeys(("/sitemap.xml", *M["PAGES"], *M["FDE_PAGES"], *M["FDE_ASSETS"], *M["MOTION_ASSETS"]), b"new")
         def get(route):
             if route == "/sitemap.xml":
                 return b"new", 0
